@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      tailwind = { config: { corePlugins: { preflight: false } } };
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans%3Awght%40200..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *, ::before, ::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+      }
+    </style>
+
+    <style>
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    </style>
+  </head>
+  <body style="background-color: #F8FAFC">
+    <div
+      data-pencil-name="Catat Transaksi - Bottom Sheet"
+      class="box-border w-[390px] h-[844px] bg-[#F8FAFC] overflow-hidden relative"
+    >
+      <div
+        data-pencil-name="Beranda Background"
+        class="box-border w-[390px] h-[844px] absolute left-0 top-0 flex flex-col gap-0 justify-start items-start bg-[#F8FAFC] overflow-hidden [z-index:0]"
+      >
+        <div
+          data-pencil-name="Status Bar"
+          class="box-border w-[390px] h-[44px] shrink-0 flex flex-row gap-0 p-[12px_20px_8px_20px] justify-between items-center"
+        >
+          <div
+            data-pencil-name="Status Time"
+            class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+          >
+            09:41
+          </div>
+          <div
+            data-pencil-name="Status Icons"
+            class="box-border w-fit shrink-0 h-fit flex flex-row gap-[6px] justify-start items-center"
+          >
+            <svg
+              data-pencil-name="Signal Icon"
+              viewBox="0 0 14 14"
+              preserveAspectRatio="xMidYMid meet"
+              data-icon-name="cell-signal-full"
+              data-icon-set="phosphor"
+              xmlns="http://www.w3.org/2000/svg"
+              class="box-border w-[14px] shrink-0 h-[14px] overflow-visible"
+            >
+              <path
+                d="M10.828 1.531q-.219-.054-.492 0-.273 .055-.438 .219l-9.023 9.023q-.164 .165-.219 .438-.054 .273 .028 .519 .082 .247 .3 .383 .219 .137 .493 .137h9.023q.383 0 .629-.246 .246-.246 .246-.629v-9.023q0-.274-.137-.493-.136-.218-.41-.328zM4.813 8.039l1.312-1.312v4.648h-1.312zM3.938 11.375h-2.461l2.461-2.461zM7 5.852l1.313-1.313v6.836h-1.313zM10.5 11.375h-1.312v-7.711l1.312-1.312z"
+                fill="#0f172a"
+              />
+            </svg>
+            <svg
+              data-pencil-name="Wifi Icon"
+              viewBox="0 0 14 14"
+              preserveAspectRatio="xMidYMid meet"
+              data-icon-name="wifi-high"
+              data-icon-set="phosphor"
+              xmlns="http://www.w3.org/2000/svg"
+              class="box-border w-[14px] shrink-0 h-[14px] overflow-visible"
+            >
+              <path
+                d="M9.242 8.75q.11 .164 .11 .328 0 .164-.137 .301-.137 .137-.301 .137-.164 0-.328-.11-.656-.656-1.586-.656-.93 0-1.586 .656-.219 .164-.465 .11-.246-.055-.301-.328-.054-.274 .11-.438 .656-.547 1.449-.766 .793-.218 1.586 0 .793 .219 1.449 .766zM7 5.25q-1.148 0-2.215 .438-1.066 .437-1.887 1.203-.164 .218-.109 .464 .055 .247 .301 .301 .246 .055 .465-.109 .929-.93 2.187-1.258 1.258-.328 2.516 0 1.258 .328 2.187 1.258 .164 .109 .383 .109 .219 0 .328-.273 .11-.274-.054-.492-.821-.766-1.887-1.203-1.067-.438-2.215-.438zM12.961 5.031q-1.641-1.586-3.801-2.133-2.16-.546-4.32 0-2.16 .547-3.801 2.188-.109 .109-.109 .273 0 .164 .136 .301 .137 .137 .301 .137 .164 0 .328-.109 1.422-1.422 3.364-1.942 1.941-.519 3.882 0 1.942 .52 3.364 1.942 .164 .109 .383 .109 .218 0 .328-.274 .109-.273-.055-.437zM7 10.281q-.273 0-.465 .192-.191 .191-.191 .465 0 .273 .191 .464 .192 .192 .465 .192 .273 0 .465-.192 .191-.191 .191-.464 0-.274-.191-.465-.192-.192-.465-.192z"
+                fill="#0f172a"
+              />
+            </svg>
+            <svg
+              data-pencil-name="Battery Icon"
+              viewBox="0 0 16 16"
+              preserveAspectRatio="xMidYMid meet"
+              data-icon-name="battery-full"
+              data-icon-set="phosphor"
+              xmlns="http://www.w3.org/2000/svg"
+              class="box-border w-[16px] shrink-0 h-[16px] overflow-visible"
+            >
+              <path
+                d="M16 6v4q0 .188-.156 .344-.156 .156-.344 .156-.187 0-.344-.156-.156-.156-.156-.344v-4q0-.187 .156-.344 .157-.156 .344-.156 .188 0 .344 .156 .156 .157 .156 .344zM14 4.5v7q0 .625-.437 1.063-.438 .437-1.063 .437h-9.5q-.625 0-1.062-.437-.438-.438-.438-1.063v-7q0-.625 .438-1.062 .437-.438 1.062-.438h9.5q.625 0 1.063 .438 .437 .437 .437 1.062zM13 4.5q0-.187-.156-.344-.156-.156-.344-.156h-9.5q-.187 0-.344 .156-.156 .157-.156 .344v7q0 .188 .156 .344 .157 .156 .344 .156h9.5q.188 0 .344-.156 .156-.156 .156-.344zM8.875 5q-.187 0-.344 .156-.156 .157-.156 .344v5q0 .188 .156 .344 .157 .156 .375 .156 .219 0 .344-.156 .125-.156 .125-.344v-5q0-.187-.125-.344-.125-.156-.375-.156zM6.625 5q-.25 0-.375 .156-.125 .157-.125 .344v5q0 .188 .125 .344 .125 .156 .344 .156 .219 0 .375-.156 .156-.156 .156-.344v-5q0-.187-.156-.344-.156-.156-.344-.156zM4.313 5q-.25 0-.375 .156-.125 .157-.125 .344v5q0 .188 .125 .344 .125 .156 .343 .156 .219 0 .375-.156 .157-.156 .157-.344v-5q0-.187-.157-.344-.156-.156-.343-.156zM11.188 5q-.188 0-.344 .156-.156 .157-.156 .344v5q0 .188 .156 .344 .156 .156 .375 .156 .219 0 .344-.156 .125-.156 .125-.344v-5q0-.187-.125-.344-.125-.156-.375-.156z"
+                fill="#0f172a"
+              />
+            </svg>
+          </div>
+        </div>
+        <div
+          data-pencil-name="Beranda Content"
+          class="box-border w-full [flex:1_1_0] flex flex-col gap-[14px] p-[8px_16px_12px_16px] justify-start items-start"
+        >
+          <div
+            data-pencil-name="Header Row"
+            class="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-between items-center"
+          >
+            <div
+              data-pencil-name="Greeting Group"
+              class="box-border w-fit shrink-0 h-fit flex flex-col gap-[2px] justify-start items-start"
+            >
+              <div
+                data-pencil-name="Greeting Title"
+                class="text-[22px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold tracking-[-0.4px] text-left [white-space:nowrap]"
+              >
+                Halo, Fauzan
+              </div>
+              <div
+                data-pencil-name="Brand Subtitle"
+                class="text-[13px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-normal text-left [white-space:nowrap]"
+              >
+                Dompet Zanfin kamu siap dipakai
+              </div>
+            </div>
+            <div
+              data-pencil-name="Header Actions"
+              class="box-border w-fit shrink-0 h-fit flex flex-row gap-[8px] justify-start items-center"
+            >
+              <div
+                data-pencil-name="Settings Button"
+                class="box-border w-[38px] shrink-0 h-[38px] flex flex-row gap-0 justify-center items-center bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[19px]"
+              >
+                <svg
+                  data-pencil-name="Gear Icon"
+                  viewBox="0 0 18 18"
+                  preserveAspectRatio="xMidYMid meet"
+                  data-icon-name="gear-six"
+                  data-icon-set="phosphor"
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="box-border w-[18px] shrink-0 h-[18px] overflow-visible"
+                >
+                  <path
+                    d="M16.734 7.313q-.07-.211-.281-.352l-1.687-.914-.352-.563 .07-1.898q0-.281-.211-.422-1.265-1.125-2.882-1.687-.211-.071-.422 .07l-1.688 .984h-.562l-1.688-.984q-.211-.141-.422-.07-1.617 .562-2.882 1.687-.211 .211-.211 .422l.07 1.898-.352 .563-1.687 .914q-.211 .141-.211 .352-.422 1.687-.07 3.375 .07 .21 .351 .351l1.617 .914 .352 .563-.07 1.898q0 .281 .211 .422 1.265 1.125 2.882 1.687 .211 .071 .422-.07l1.688-.984h.562l1.688 .984q.14 .07 .281 .07h.141q1.617-.562 2.882-1.687 .211-.211 .211-.422l-.07-1.898 .352-.563 1.687-.914q.211-.141 .281-.351 .352-1.688-.07-3.375zM15.68 10.195l-1.617 .844q-.141 .141-.211 .281-.211 .352-.422 .703-.141 .141-.141 .282l.07 1.828q-.914 .773-2.039 1.195l-1.617-.914q-.14-.07-.281-.07-.422 0-.844 0-.14 0-.281 .07l-1.617 .914q-1.125-.351-2.039-1.195l.07-1.828q0-.141-.141-.282-.211-.351-.351-.703-.141-.14-.281-.281l-1.547-.844q-.282-1.195 0-2.39l1.547-.844q.14-.141 .281-.281 .14-.352 .351-.703 .141-.141 .141-.352l-.07-1.758q.914-.773 2.039-1.195l1.617 .914q.141 .07 .281 .07 .422 0 .844 0 .141 0 .281-.07l1.617-.914q1.125 .351 2.039 1.125l-.07 1.828q0 .211 .141 .352 .211 .351 .422 .703 .07 .14 .211 .281l1.617 .844q.211 1.195-.071 2.39zM9 5.063q-1.055 0-1.969 .527-.914 .527-1.441 1.441-.527 .914-.527 1.969 0 1.055 .527 1.969 .527 .914 1.441 1.441 .914 .528 1.969 .528 1.055 0 1.969-.528 .914-.527 1.441-1.441 .528-.914 .528-1.969 0-1.055-.528-1.969-.527-.914-1.441-1.441-.914-.527-1.969-.527zM9 11.813q-1.195 0-2.004-.809-.808-.809-.808-2.004 0-1.195 .808-2.004 .809-.808 2.004-.808 1.195 0 2.004 .808 .809 .809 .809 2.004 0 1.195-.809 2.004-.809 .809-2.004 .809z"
+                    fill="#0f172a"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div
+            data-pencil-name="Digital Wallet Card"
+            class="box-border w-full h-[158px] shrink-0 relative"
+          >
+            <div
+              data-pencil-name="Wallet Back Layer"
+              class="box-border w-[338px] h-[36px] absolute left-[10px] top-0 [background-image:linear-gradient(180deg,_#334155_0%,_#1E293B_100%)] bg-no-repeat bg-[length:100%_100%] [outline:1px_solid_#475569] [outline-offset:-0.5px] rounded-[18px_18px_0px_0px] [z-index:0]"
+            ></div>
+            <svg
+              data-pencil-name="Wallet Front Body"
+              viewBox="0 0 358 146"
+              preserveAspectRatio="none"
+              xmlns="http://www.w3.org/2000/svg"
+              class="box-border w-[358px] h-[146px] [filter:drop-shadow(0px_8px_10px_#0F172A2E)] absolute left-0 top-[12px] overflow-visible [z-index:1]"
+            >
+              <defs>
+                <linearGradient
+                  id="svg5-g1"
+                  x1="-1"
+                  x2="1"
+                  gradientUnits="userSpaceOnUse"
+                  gradientTransform="matrix(-75.648669 66.160468 -162.229094 -30.851133 179 73)"
+                >
+                  <stop offset="0" stop-color="#1e293b" />
+                  <stop offset="0.65" stop-color="#0f172a" />
+                  <stop offset="1" stop-color="#0b1120" />
+                </linearGradient>
+                <g id="svg5-s2">
+                  <path
+                    d="M24 0h98c16 0 22 10 57 10 35 0 41-10 57-10h98c13.255 0 24 10.745 24 24v98c0 13.255-10.745 24-24 24h-310c-13.255 0-24-10.745-24-24v-98c0-13.255 10.745-24 24-24z"
+                  />
+                </g>
+                <filter
+                  id="svg5-f3"
+                  filterUnits="userSpaceOnUse"
+                  x="-2"
+                  y="-3"
+                  width="362"
+                  height="152"
+                  color-interpolation-filters="sRGB"
+                >
+                  <feGaussianBlur in="SourceAlpha" stdDeviation="0.5" result="moved" />
+                  <feOffset in="moved" dx="0" dy="1" result="moved" />
+                  <feFlood flood-color="#ffffff" flood-opacity="0.1216" />
+                  <feComposite in2="SourceAlpha" operator="in" />
+                  <feComposite in2="moved" operator="out" />
+                </filter>
+              </defs>
+              <path
+                d="M24 0h98c16 0 22 10 57 10 35 0 41-10 57-10h98c13.255 0 24 10.745 24 24v98c0 13.255-10.745 24-24 24h-310c-13.255 0-24-10.745-24-24v-98c0-13.255 10.745-24 24-24z"
+                fill="url(#svg5-g1)"
+              />
+              <use href="#svg5-s2" filter="url(#svg5-f3)" />
+              <path
+                d="M24-.5h98q2.35 0 4.638 .289 2.067 .26 4.258 .781 1.846 .438 4.109 1.145 1.369 .427 4.196 1.38 2.159 .728 3.301 1.099 1.916 .623 3.581 1.111 4.23 1.241 8.398 2.066 5.087 1.006 10.71 1.53 6.422 .599 13.809 .599 7.387 0 13.809-.599 5.623-.524 10.71-1.53 4.168-.825 8.398-2.066 1.665-.488 3.581-1.111 1.143-.371 3.301-1.099 2.827-.953 4.196-1.38 2.263-.707 4.109-1.145 2.191-.521 4.258-.781 2.288-.289 4.638-.289h98q2.505 0 4.937 .498 2.371 .485 4.6 1.428 2.188 .925 4.162 2.258 1.955 1.321 3.625 2.992 1.671 1.67 2.992 3.625 1.333 1.974 2.258 4.162 .943 2.229 1.428 4.6 .498 2.432 .498 4.937v98q0 2.505-.498 4.937-.485 2.371-1.428 4.6-.925 2.188-2.258 4.162-1.321 1.955-2.992 3.625-1.67 1.671-3.625 2.992-1.974 1.333-4.162 2.258-2.229 .943-4.6 1.428-2.432 .498-4.937 .498h-310q-2.505 0-4.937-.498-2.371-.485-4.6-1.428-2.188-.925-4.162-2.258-1.955-1.321-3.625-2.992-1.671-1.67-2.992-3.625-1.333-1.974-2.258-4.162-.943-2.229-1.428-4.6-.498-2.432-.498-4.937v-98q0-2.505 .498-4.937 .485-2.371 1.428-4.6 .925-2.188 2.258-4.162 1.321-1.955 2.992-3.625 1.67-1.671 3.625-2.992 1.974-1.333 4.162-2.258 2.229-.943 4.6-1.428 2.432-.498 4.937-.498zM24 .5q-2.403 0-4.737 .477-2.273 .466-4.41 1.37-2.099 .887-3.992 2.166-1.875 1.267-3.478 2.87-1.603 1.603-2.87 3.478-1.279 1.893-2.166 3.992-.904 2.137-1.37 4.41-.477 2.334-.477 4.737v98q0 2.403 .477 4.737 .466 2.273 1.37 4.41 .887 2.099 2.166 3.992 1.267 1.875 2.87 3.478 1.603 1.603 3.478 2.87 1.893 1.279 3.992 2.166 2.137 .904 4.41 1.37 2.334 .477 4.737 .477h310q2.403 0 4.737-.477 2.273-.466 4.41-1.37 2.099-.887 3.992-2.166 1.875-1.267 3.478-2.87 1.603-1.603 2.87-3.478 1.279-1.893 2.166-3.992 .904-2.137 1.37-4.41 .477-2.333 .477-4.737v-98q0-2.404-.477-4.737-.466-2.273-1.37-4.41-.887-2.099-2.166-3.992-1.267-1.875-2.87-3.478-1.603-1.603-3.478-2.87-1.893-1.279-3.992-2.166-2.137-.904-4.41-1.37-2.334-.477-4.737-.477h-98q-2.288 0-4.513 .281-2.014 .254-4.152 .762-1.812 .43-4.042 1.126-1.358 .424-4.174 1.374-2.164 .729-3.312 1.102-1.929 .627-3.608 1.12-4.274 1.254-8.486 2.087-5.137 1.016-10.811 1.545-6.469 .603-13.902 .603-7.433 0-13.902-.603-5.674-.529-10.811-1.545-4.212-.833-8.486-2.087-1.679-.493-3.608-1.12-1.148-.373-3.312-1.102-2.816-.95-4.174-1.374-2.23-.696-4.042-1.126-2.138-.508-4.152-.762-2.225-.281-4.513-.281h-98z"
+                fill="#334155"
+              />
+            </svg>
+            <div
+              data-pencil-name="Wallet Content"
+              class="box-border w-[358px] h-[140px] absolute left-0 top-[18px] flex flex-col gap-0 p-[16px_18px_14px_18px] justify-between items-start [z-index:2]"
+            >
+              <div
+                data-pencil-name="Balance Top Row"
+                class="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-between items-start"
+              >
+                <div
+                  data-pencil-name="Balance Left"
+                  class="box-border w-fit shrink-0 h-fit flex flex-col gap-[4px] justify-start items-start"
+                >
+                  <div
+                    data-pencil-name="Total Saldo Label"
+                    class="text-[12px]/[normal] box-border text-[#CBD5E1] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-medium text-left [white-space:nowrap]"
+                  >
+                    Total Saldo
+                  </div>
+                  <div
+                    data-pencil-name="Total Saldo Value"
+                    class="text-[28px]/[normal] box-border text-[#FFFFFF] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold tracking-[-0.6px] text-left [white-space:nowrap]"
+                  >
+                    Rp 1.500.000
+                  </div>
+                </div>
+              </div>
+              <div
+                data-pencil-name="Piutang Aktif Pocket"
+                class="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[9px_14px] justify-between items-center bg-[#1E293B] [outline:1px_solid_#334155] [outline-offset:-0.5px] rounded-[14px]"
+              >
+                <div
+                  data-pencil-name="Debt Label Group"
+                  class="box-border w-fit shrink-0 h-fit flex flex-row gap-[6px] justify-start items-center"
+                >
+                  <svg
+                    data-pencil-name="Debt Info Icon"
+                    viewBox="0 0 14 14"
+                    preserveAspectRatio="xMidYMid meet"
+                    data-icon-name="coins"
+                    data-icon-set="phosphor"
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="box-border w-[14px] shrink-0 h-[14px] overflow-visible"
+                  >
+                    <path
+                      d="M10.063 4.922v-.328q0-.656-.629-1.203-.629-.547-1.723-.875-1.094-.328-2.461-.328-1.367 0-2.461 .328-1.094 .328-1.723 .875-.628 .547-.628 1.203v2.187q0 .875 .957 1.504 .957 .629 2.543 .793v.328q0 .657 .628 1.203 .629 .547 1.723 .875 1.094 .329 2.461 .329 1.367 0 2.461-.329 1.094-.328 1.723-.875 .629-.546 .629-1.203v-2.187q0-.821-.958-1.477-.957-.656-2.542-.82zM12.688 7.219q0 .383-.52 .738-.52 .356-1.422 .574-.902 .219-1.996 .219h-.602q.875-.328 1.395-.848 .52-.519 .52-1.121v-.984q1.203 .164 1.914 .574 .711 .41 .711 .848zM3.938 8.203v-1.312q.656 .109 1.312 .109 .656 0 1.313-.109v1.312q-.657 .11-1.313 .11-.656 0-1.312-.11zM9.188 6.016v.765q0 .328-.465 .684-.465 .355-1.285 .574v-1.312q1.039-.219 1.75-.711zM5.25 3.063q1.094 0 1.996 .218 .902 .219 1.422 .574 .52 .356 .52 .739 0 .383-.52 .738-.52 .356-1.422 .574-.902 .219-1.996 .219-1.094 0-1.996-.219-.902-.218-1.422-.574-.519-.355-.519-.738 0-.383 .519-.739 .52-.355 1.422-.574 .902-.218 1.996-.218zM1.313 6.781v-.765q.71 .492 1.75 .765v1.258q-.821-.219-1.286-.574-.464-.356-.464-.684zM4.813 9.406v-.218h1.039l.711 .164v1.312q-.821-.219-1.286-.574-.464-.356-.464-.684zM7.438 10.828v-1.312q.656 .109 1.312 .109 .656 0 1.313-.055v1.258q-1.313 .219-2.625 0zM10.938 10.664v-1.312q1.039-.219 1.75-.711v.765q0 .328-.465 .684-.465 .355-1.285 .574z"
+                      fill="#94a3b8"
+                    />
+                  </svg>
+                  <div
+                    data-pencil-name="Debt Label"
+                    class="text-[11px]/[normal] box-border text-[#CBD5E1] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-medium text-left [white-space:nowrap]"
+                  >
+                    Piutang Aktif
+                  </div>
+                </div>
+                <div
+                  data-pencil-name="Debt Amount"
+                  class="text-[12px]/[normal] box-border text-[#FFFFFF] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+                >
+                  Rp 250.000
+                </div>
+              </div>
+            </div>
+            <div
+              data-pencil-name="Wallet Clasp Tab"
+              class="box-border w-[64px] h-[36px] [box-shadow:-2px_4px_10px_#00000033] absolute left-[294px] top-[34px] flex flex-row gap-0 p-[0px_12px] justify-start items-center [background-image:linear-gradient(180deg,_#334155_0%,_#1E293B_100%)] bg-no-repeat bg-[length:100%_100%] [outline:1px_solid_#475569] [outline-offset:-0.5px] rounded-[18px_0px_0px_18px] [z-index:3]"
+            >
+              <div
+                data-pencil-name="Eye Toggle Button"
+                class="box-border w-[24px] shrink-0 h-[24px] flex flex-row gap-0 justify-center items-center bg-[#0F172A99] rounded-[12px]"
+              >
+                <svg
+                  data-pencil-name="Eye Icon"
+                  viewBox="0 0 14 14"
+                  preserveAspectRatio="xMidYMid meet"
+                  data-icon-name="eye"
+                  data-icon-set="phosphor"
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="box-border w-[14px] shrink-0 h-[14px] overflow-visible"
+                >
+                  <path
+                    d="M13.508 6.836q-.055-.219-.383-.711-.437-.766-1.094-1.422-1.039-.984-2.324-1.531-1.285-.547-2.707-.547-1.422 0-2.707 .547-1.285 .547-2.324 1.531-.656 .656-1.094 1.422-.328 .492-.41 .684-.082 .191 0 .382 .082 .192 .41 .684 .438 .766 1.094 1.422 1.039 .984 2.324 1.531 1.285 .547 2.707 .547 1.422 0 2.707-.547 1.285-.547 2.324-1.531 .657-.656 1.094-1.422 .328-.492 .41-.684 .082-.191-.027-.355zM7 10.5q-2.516 0-4.375-1.805-.766-.765-1.258-1.695 .492-.93 1.258-1.695 1.859-1.805 4.375-1.805 2.516 0 4.375 1.805 .766 .765 1.258 1.695-.602 1.148-1.641 2.023-1.75 1.477-3.992 1.477zM7 4.375q-1.094 0-1.859 .766-.766 .765-.766 1.859 0 1.094 .766 1.859 .765 .766 1.859 .766 1.094 0 1.859-.766 .766-.765 .766-1.859 0-1.094-.766-1.859-.765-.766-1.859-.766zM7 8.75q-.711 0-1.23-.52-.52-.519-.52-1.23 0-.711 .52-1.23 .519-.52 1.23-.52 .711 0 1.23 .52 .52 .519 .52 1.23 0 .711-.52 1.23-.519 .52-1.23 .52z"
+                    fill="#e2e8f0"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div
+            data-pencil-name="Quick Actions Row"
+            class="box-border w-full h-fit shrink-0 flex flex-row gap-[4px] p-[12px_8px] justify-between items-center bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[18px]"
+          >
+            <div
+              data-pencil-name="Action Pemasukan"
+              class="box-border [flex:1_1_0] h-fit flex flex-col gap-[6px] justify-start items-center"
+            >
+              <div
+                data-pencil-name="+ Pemasukan Circle"
+                class="box-border w-[38px] h-[38px] shrink-0 flex flex-row gap-0 justify-center items-center bg-[#ECFDF5] rounded-[19px]"
+              >
+                <svg
+                  data-pencil-name="+ Pemasukan Icon"
+                  viewBox="0 0 18 18"
+                  preserveAspectRatio="xMidYMid meet"
+                  data-icon-name="plus"
+                  data-icon-set="phosphor"
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="box-border w-[18px] shrink-0 h-[18px] overflow-visible"
+                >
+                  <path
+                    d="M15.75 9q0 .211-.176 .387-.176 .176-.386 .176h-5.625v5.625q0 .21-.176 .386-.176 .176-.387 .176-.211 0-.387-.176-.175-.176-.175-.386v-5.625h-5.625q-.211 0-.387-.176-.176-.176-.176-.387 0-.211 .176-.387 .176-.175 .387-.175h5.625v-5.625q0-.211 .175-.387 .176-.176 .387-.176 .211 0 .387 .176 .176 .176 .176 .387v5.625h5.625q.21 0 .386 .175 .176 .176 .176 .387z"
+                    fill="#059669"
+                  />
+                </svg>
+              </div>
+              <div
+                data-pencil-name="+ Pemasukan Text"
+                class="text-[11px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                Pemasukan
+              </div>
+            </div>
+            <div
+              data-pencil-name="Action Pengeluaran"
+              class="box-border [flex:1_1_0] h-fit flex flex-col gap-[6px] justify-start items-center"
+            >
+              <div
+                data-pencil-name="- Pengeluaran Circle"
+                class="box-border w-[38px] h-[38px] shrink-0 flex flex-row gap-0 justify-center items-center bg-[#FEF2F2] rounded-[19px]"
+              >
+                <svg
+                  data-pencil-name="- Pengeluaran Icon"
+                  viewBox="0 0 18 18"
+                  preserveAspectRatio="xMidYMid meet"
+                  data-icon-name="minus"
+                  data-icon-set="phosphor"
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="box-border w-[18px] shrink-0 h-[18px] overflow-visible"
+                >
+                  <path
+                    d="M15.188 9.563h-12.375q-.211 0-.387-.176-.176-.176-.176-.387 0-.211 .176-.387 .176-.175 .387-.175h12.375q.21 0 .386 .175 .176 .176 .176 .387 0 .211-.176 .387-.176 .176-.386 .176z"
+                    fill="#dc2626"
+                  />
+                </svg>
+              </div>
+              <div
+                data-pencil-name="- Pengeluaran Text"
+                class="text-[11px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                Pengeluaran
+              </div>
+            </div>
+            <div
+              data-pencil-name="Action Pinjamkan"
+              class="box-border [flex:1_1_0] h-fit flex flex-col gap-[6px] justify-start items-center"
+            >
+              <div
+                data-pencil-name="↗ Pinjamkan Circle"
+                class="box-border w-[38px] h-[38px] shrink-0 flex flex-row gap-0 justify-center items-center bg-[#FFFBEB] rounded-[19px]"
+              >
+                <svg
+                  data-pencil-name="↗ Pinjamkan Icon"
+                  viewBox="0 0 18 18"
+                  preserveAspectRatio="xMidYMid meet"
+                  data-icon-name="arrow-up-right"
+                  data-icon-set="phosphor"
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="box-border w-[18px] shrink-0 h-[18px] overflow-visible"
+                >
+                  <path
+                    d="M14.063 4.5v7.313q0 .21-.176 .386-.176 .176-.387 .176-.211 0-.387-.176-.175-.176-.175-.386v-5.977l-8.016 8.086q-.211 .141-.422 .141-.211 0-.387-.176-.175-.176-.175-.387 0-.211 .14-.422l8.086-8.015h-5.976q-.211 0-.387-.176-.176-.176-.176-.387 0-.211 .176-.387 .176-.175 .387-.175h7.312q.211 0 .387 .175 .176 .176 .176 .387z"
+                    fill="#d97706"
+                  />
+                </svg>
+              </div>
+              <div
+                data-pencil-name="↗ Pinjamkan Text"
+                class="text-[11px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                Pinjamkan
+              </div>
+            </div>
+            <div
+              data-pencil-name="Action Pindah"
+              class="box-border [flex:1_1_0] h-fit flex flex-col gap-[6px] justify-start items-center"
+            >
+              <div
+                data-pencil-name="⇄ Pindah Circle"
+                class="box-border w-[38px] h-[38px] shrink-0 flex flex-row gap-0 justify-center items-center bg-[#EFF6FF] rounded-[19px]"
+              >
+                <svg
+                  data-pencil-name="⇄ Pindah Icon"
+                  viewBox="0 0 18 18"
+                  preserveAspectRatio="xMidYMid meet"
+                  data-icon-name="arrows-left-right"
+                  data-icon-set="phosphor"
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="box-border w-[18px] shrink-0 h-[18px] overflow-visible"
+                >
+                  <path
+                    d="M15.047 12.797l-2.25 2.25q-.211 .141-.422 .141-.211 0-.387-.176-.175-.176-.175-.387 0-.211 .14-.422l1.336-1.265h-9.914q-.211 0-.387-.176-.175-.176-.175-.387 0-.211 .175-.387 .176-.175 .387-.175h9.914l-1.336-1.266q-.14-.211-.105-.422 .035-.211 .175-.352 .141-.14 .352-.175 .211-.035 .422 .105l2.25 2.25q.141 .211 .141 .422 0 .211-.141 .422zM5.203 8.297q.211 .141 .422 .141 .211 0 .387-.176 .176-.176 .176-.387 0-.211-.141-.422l-1.336-1.265h9.914q.211 0 .387-.176 .176-.176 .176-.387 0-.211-.176-.387-.176-.175-.387-.175h-9.914l1.336-1.266q.141-.211 .105-.422-.035-.211-.175-.352-.141-.14-.352-.175-.211-.035-.422 .105l-2.25 2.25q-.14 .211-.14 .422 0 .211 .14 .422z"
+                    fill="#2563eb"
+                  />
+                </svg>
+              </div>
+              <div
+                data-pencil-name="⇄ Pindah Text"
+                class="text-[11px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                Pindah
+              </div>
+            </div>
+          </div>
+          <div
+            data-pencil-name="Kantong Saya Section"
+            class="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] justify-start items-start"
+          >
+            <div
+              data-pencil-name="Kantong Header"
+              class="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-between items-center"
+            >
+              <div
+                data-pencil-name="Kantong Title"
+                class="text-[16px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+              >
+                Kantong Saya
+              </div>
+              <div
+                data-pencil-name="Kantong Action"
+                class="text-[12px]/[normal] box-border text-[#1D4ED8] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                Atur Kantong
+              </div>
+            </div>
+            <div
+              data-pencil-name="Pockets Grid Row"
+              class="box-border w-full h-fit shrink-0 flex flex-row gap-[10px] justify-start items-start"
+            >
+              <div
+                data-pencil-name="Kantong Tunai"
+                class="box-border [flex:1_1_0] h-fit flex flex-col gap-[8px] p-[10px_12px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[16px]"
+              >
+                <div
+                  data-pencil-name="Tunai Top"
+                  class="box-border w-fit h-fit shrink-0 flex flex-row gap-[6px] justify-start items-center"
+                >
+                  <div
+                    data-pencil-name="Tunai Icon Box"
+                    class="box-border w-[26px] shrink-0 h-[26px] flex flex-row gap-0 justify-center items-center bg-[#F1F5F9] rounded-[8px]"
+                  >
+                    <svg
+                      data-pencil-name="Tunai Icon"
+                      viewBox="0 0 14 14"
+                      preserveAspectRatio="xMidYMid meet"
+                      data-icon-name="money"
+                      data-icon-set="phosphor"
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="box-border w-[14px] shrink-0 h-[14px] overflow-visible"
+                    >
+                      <path
+                        d="M12.688 3.063h-11.375q-.383 0-.629 .246-.246 .246-.246 .629v6.125q0 .382 .246 .628 .246 .247 .629 .247h11.375q.382 0 .628-.247 .247-.246 .247-.628v-6.125q0-.383-.247-.629-.246-.246-.628-.246zM4.539 10.063l-3.226-2.844v-.438l3.226-2.843h4.922l3.227 2.843v.438l-3.227 2.844zM12.688 5.578l-1.915-1.64h1.915zM3.227 3.938l-1.914 1.64v-1.64zM1.313 8.422l1.914 1.641h-1.914zM12.688 10.063h-1.915l1.915-1.641zM7 4.813q-.93 0-1.559 .628-.628 .629-.628 1.559 0 .93 .628 1.559 .629 .629 1.559 .629 .93 0 1.559-.629 .629-.629 .629-1.559 0-.93-.629-1.559-.629-.628-1.559-.628zM7 8.313q-.547 0-.93-.383-.382-.383-.382-.93 0-.547 .382-.93 .383-.382 .93-.382 .547 0 .93 .382 .383 .383 .383 .93 0 .547-.383 .93-.383 .383-.93 .383z"
+                        fill="#0f172a"
+                      />
+                    </svg>
+                  </div>
+                  <div
+                    data-pencil-name="Tunai Name"
+                    class="text-[12px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+                  >
+                    Tunai
+                  </div>
+                </div>
+                <div
+                  data-pencil-name="Tunai Balance"
+                  class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+                >
+                  Rp 450.000
+                </div>
+              </div>
+              <div
+                data-pencil-name="Kantong Tabungan"
+                class="box-border [flex:1_1_0] h-fit flex flex-col gap-[8px] p-[10px_12px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[16px]"
+              >
+                <div
+                  data-pencil-name="Tabungan Top"
+                  class="box-border w-fit h-fit shrink-0 flex flex-row gap-[6px] justify-start items-center"
+                >
+                  <div
+                    data-pencil-name="Tabungan Icon Box"
+                    class="box-border w-[26px] shrink-0 h-[26px] flex flex-row gap-0 justify-center items-center bg-[#F1F5F9] rounded-[8px]"
+                  >
+                    <svg
+                      data-pencil-name="Tabungan Icon"
+                      viewBox="0 0 14 14"
+                      preserveAspectRatio="xMidYMid meet"
+                      data-icon-name="bank"
+                      data-icon-set="phosphor"
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="box-border w-[14px] shrink-0 h-[14px] overflow-visible"
+                    >
+                      <path
+                        d="M1.313 5.688h1.312v3.5h-.875q-.164 0-.301 .136-.136 .137-.136 .301 0 .164 .136 .301 .137 .137 .301 .137h10.5q.164 0 .301-.137 .137-.137 .137-.301 0-.164-.137-.301-.137-.136-.301-.136h-.875v-3.5h1.313q.164 0 .273-.083 .109-.082 .137-.218 .027-.137-.028-.274-.054-.136-.164-.246l-5.687-3.5q-.219-.109-.438 0l-5.687 3.5q-.11 .11-.164 .246-.055 .137-.028 .274 .028 .136 .137 .218 .109 .083 .274 .083zM3.5 5.688h1.75v3.5h-1.75zM7.875 5.688v3.5h-1.75v-3.5zM10.5 9.188h-1.75v-3.5h1.75zM7 2.242l4.156 2.571h-8.312zM13.563 11.375q0 .164-.137 .301-.137 .137-.301 .137h-12.25q-.164 0-.301-.137-.136-.137-.136-.301 0-.164 .136-.301 .137-.136 .301-.136h12.25q.164 0 .301 .136 .137 .137 .137 .301z"
+                        fill="#0f172a"
+                      />
+                    </svg>
+                  </div>
+                  <div
+                    data-pencil-name="Tabungan Name"
+                    class="text-[12px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+                  >
+                    Tabungan
+                  </div>
+                </div>
+                <div
+                  data-pencil-name="Tabungan Balance"
+                  class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+                >
+                  Rp 1.050.000
+                </div>
+              </div>
+              <div
+                data-pencil-name="Tambah Kantong Card"
+                class="box-border [flex:1_1_0] h-full flex flex-col gap-[6px] p-[10px] justify-center items-center bg-[#F8FAFC] [outline:1.5px_dashed_#CBD5E1] [outline-offset:-0.75px] rounded-[16px]"
+              >
+                <div
+                  data-pencil-name="Tambah Kantong Icon Box"
+                  class="box-border w-[26px] h-[26px] shrink-0 flex flex-row gap-0 justify-center items-center bg-[#E2E8F0] rounded-[13px]"
+                >
+                  <svg
+                    data-pencil-name="Tambah Kantong Icon"
+                    viewBox="0 0 14 14"
+                    preserveAspectRatio="xMidYMid meet"
+                    data-icon-name="plus"
+                    data-icon-set="phosphor"
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="box-border w-[14px] shrink-0 h-[14px] overflow-visible"
+                  >
+                    <path
+                      d="M12.25 7q0 .164-.137 .301-.136 .137-.3 .137h-4.375v4.375q0 .164-.137 .3-.137 .137-.301 .137-.164 0-.301-.137-.136-.136-.136-.3v-4.375h-4.375q-.165 0-.301-.137-.137-.137-.137-.301 0-.164 .137-.301 .136-.136 .301-.136h4.375v-4.375q0-.165 .136-.301 .137-.137 .301-.137 .164 0 .301 .137 .137 .136 .137 .301v4.375h4.375q.164 0 .3 .136 .137 .137 .137 .301z"
+                      fill="#475569"
+                    />
+                  </svg>
+                </div>
+                <div
+                  data-pencil-name="Tambah Kantong Label"
+                  class="text-[11px]/[normal] box-border text-[#475569] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+                >
+                  Tambah Kantong
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            data-pencil-name="Mutasi Terakhir Card"
+            class="box-border w-full h-fit shrink-0 flex flex-col gap-[6px] p-[12px_14px_10px_14px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[20px]"
+          >
+            <div
+              data-pencil-name="Mutasi Header"
+              class="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-between items-center"
+            >
+              <div
+                data-pencil-name="Mutasi Title"
+                class="text-[16px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+              >
+                Mutasi Terakhir
+              </div>
+              <div
+                data-pencil-name="Lihat Semua"
+                class="text-[12px]/[normal] box-border text-[#1D4ED8] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                Lihat Semua
+              </div>
+            </div>
+            <div
+              data-pencil-name="Tx Uang Bulanan"
+              class="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[4px_0px] justify-between items-center"
+            >
+              <div
+                data-pencil-name="Uang Bulanan Left"
+                class="box-border w-fit shrink-0 h-fit flex flex-row gap-[10px] justify-start items-center"
+              >
+                <div
+                  data-pencil-name="Uang Bulanan Icon Wrap"
+                  class="box-border w-[32px] shrink-0 h-[32px] flex flex-row gap-0 justify-center items-center bg-[#F1F5F9] rounded-[10px]"
+                >
+                  <svg
+                    data-pencil-name="Uang Bulanan Icon"
+                    viewBox="0 0 17 17"
+                    preserveAspectRatio="xMidYMid meet"
+                    data-icon-name="arrow-down-left"
+                    data-icon-set="phosphor"
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="box-border w-[17px] shrink-0 h-[17px] overflow-visible"
+                  >
+                    <path
+                      d="M13.148 4.648l-7.636 7.571h5.644q.199 0 .365 .166 .167 .166 .167 .365 0 .199-.167 .365-.166 .166-.365 .166h-6.906q-.199 0-.365-.166-.166-.166-.166-.365v-6.906q0-.199 .166-.365 .166-.166 .365-.166 .199 0 .365 .166 .166 .166 .166 .365v5.644l7.571-7.636q.199-.133 .398-.1 .199 .033 .332 .166 .133 .133 .166 .332 .033 .199-.1 .398z"
+                      fill="#475569"
+                    />
+                  </svg>
+                </div>
+                <div
+                  data-pencil-name="Uang Bulanan Text Group"
+                  class="box-border w-fit shrink-0 h-fit flex flex-col gap-[2px] justify-start items-start"
+                >
+                  <div
+                    data-pencil-name="Uang Bulanan Title"
+                    class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+                  >
+                    Uang Bulanan
+                  </div>
+                  <div
+                    data-pencil-name="Uang Bulanan Meta"
+                    class="text-[11px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-normal text-left [white-space:nowrap]"
+                  >
+                    DANA • Hari ini, 08:15
+                  </div>
+                </div>
+              </div>
+              <div
+                data-pencil-name="Uang Bulanan Amount"
+                class="text-[13px]/[normal] box-border text-[#047857] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+              >
+                + Rp 1.500.000
+              </div>
+            </div>
+            <div
+              data-pencil-name="Tx Pinjaman - Budi"
+              class="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[4px_0px] justify-between items-center"
+            >
+              <div
+                data-pencil-name="Pinjaman - Budi Left"
+                class="box-border w-fit shrink-0 h-fit flex flex-row gap-[10px] justify-start items-center"
+              >
+                <div
+                  data-pencil-name="Pinjaman - Budi Icon Wrap"
+                  class="box-border w-[32px] shrink-0 h-[32px] flex flex-row gap-0 justify-center items-center bg-[#F1F5F9] rounded-[10px]"
+                >
+                  <svg
+                    data-pencil-name="Pinjaman - Budi Icon"
+                    viewBox="0 0 17 17"
+                    preserveAspectRatio="xMidYMid meet"
+                    data-icon-name="arrow-up-right"
+                    data-icon-set="phosphor"
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="box-border w-[17px] shrink-0 h-[17px] overflow-visible"
+                  >
+                    <path
+                      d="M13.281 4.25v6.906q0 .199-.166 .365-.166 .167-.365 .167-.199 0-.365-.167-.166-.166-.166-.365v-5.644l-7.571 7.636q-.199 .133-.398 .133-.199 0-.365-.166-.166-.166-.166-.365 0-.199 .133-.398l7.636-7.571h-5.644q-.199 0-.365-.166-.166-.166-.166-.365 0-.199 .166-.365 .166-.166 .365-.166h6.906q.199 0 .365 .166 .166 .166 .166 .365z"
+                      fill="#475569"
+                    />
+                  </svg>
+                </div>
+                <div
+                  data-pencil-name="Pinjaman - Budi Text Group"
+                  class="box-border w-fit shrink-0 h-fit flex flex-col gap-[2px] justify-start items-start"
+                >
+                  <div
+                    data-pencil-name="Pinjaman - Budi Title"
+                    class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+                  >
+                    Pinjaman - Budi
+                  </div>
+                  <div
+                    data-pencil-name="Pinjaman - Budi Meta"
+                    class="text-[11px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-normal text-left [white-space:nowrap]"
+                  >
+                    Cash • Hari ini, 10:30
+                  </div>
+                </div>
+              </div>
+              <div
+                data-pencil-name="Pinjaman - Budi Amount"
+                class="text-[13px]/[normal] box-border text-[#B45309] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+              >
+                - Rp 250.000
+              </div>
+            </div>
+            <div
+              data-pencil-name="Tx Makan Siang"
+              class="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[4px_0px] justify-between items-center"
+            >
+              <div
+                data-pencil-name="Makan Siang Left"
+                class="box-border w-fit shrink-0 h-fit flex flex-row gap-[10px] justify-start items-center"
+              >
+                <div
+                  data-pencil-name="Makan Siang Icon Wrap"
+                  class="box-border w-[32px] shrink-0 h-[32px] flex flex-row gap-0 justify-center items-center bg-[#F1F5F9] rounded-[10px]"
+                >
+                  <svg
+                    data-pencil-name="Makan Siang Icon"
+                    viewBox="0 0 17 17"
+                    preserveAspectRatio="xMidYMid meet"
+                    data-icon-name="fork-knife"
+                    data-icon-set="phosphor"
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="box-border w-[17px] shrink-0 h-[17px] overflow-visible"
+                  >
+                    <path
+                      d="M5.047 4.781v-2.656q0-.199 .166-.365 .166-.166 .365-.166 .199 0 .365 .166 .166 .166 .166 .365v2.656q0 .199-.166 .365-.166 .167-.365 .167-.199 0-.365-.167-.166-.166-.166-.365zM7.969 2.059q-.067-.266-.233-.366-.166-.099-.398-.066-.233 .033-.332 .199-.1 .166-.1 .365l.532 3.188q0 .73-.532 1.295-.531 .564-1.328 .564-.797 0-1.328-.564-.531-.565-.531-1.295l.531-3.188q0-.199-.1-.365-.099-.166-.332-.199-.232-.033-.398 .066-.166 .1-.232 .366l-.532 3.254q0 1.062 .664 1.859 .664 .797 1.727 .996v6.707q0 .199 .166 .365 .166 .166 .365 .166 .199 0 .365-.166 .166-.166 .166-.365v-6.707q1.063-.199 1.727-.996 .664-.797 .664-1.859v-.067zM14.078 2.125v12.75q0 .199-.166 .365-.166 .166-.365 .166-.199 0-.365-.166-.166-.166-.166-.365v-3.719h-3.188q-.265 0-.398-.166-.133-.166-.133-.431 .266-1.993 .797-3.918 1.195-4.25 3.254-5.047 .265-.067 .498 .099 .232 .166 .232 .432zM13.016 3.055q-1.129 1.062-1.926 3.851-.399 1.594-.664 3.188h2.59z"
+                      fill="#475569"
+                    />
+                  </svg>
+                </div>
+                <div
+                  data-pencil-name="Makan Siang Text Group"
+                  class="box-border w-fit shrink-0 h-fit flex flex-col gap-[2px] justify-start items-start"
+                >
+                  <div
+                    data-pencil-name="Makan Siang Title"
+                    class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+                  >
+                    Makan Siang
+                  </div>
+                  <div
+                    data-pencil-name="Makan Siang Meta"
+                    class="text-[11px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-normal text-left [white-space:nowrap]"
+                  >
+                    GoPay • Hari ini, 12:40
+                  </div>
+                </div>
+              </div>
+              <div
+                data-pencil-name="Makan Siang Amount"
+                class="text-[13px]/[normal] box-border text-[#DC2626] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+              >
+                - Rp 20.000
+              </div>
+            </div>
+            <div
+              data-pencil-name="Tx Bensin"
+              class="box-border w-full h-fit shrink-0 flex flex-row gap-0 p-[4px_0px] justify-between items-center"
+            >
+              <div
+                data-pencil-name="Bensin Left"
+                class="box-border w-fit shrink-0 h-fit flex flex-row gap-[10px] justify-start items-center"
+              >
+                <div
+                  data-pencil-name="Bensin Icon Wrap"
+                  class="box-border w-[32px] shrink-0 h-[32px] flex flex-row gap-0 justify-center items-center bg-[#F1F5F9] rounded-[10px]"
+                >
+                  <svg
+                    data-pencil-name="Bensin Icon"
+                    viewBox="0 0 17 17"
+                    preserveAspectRatio="xMidYMid meet"
+                    data-icon-name="gas-pump"
+                    data-icon-set="phosphor"
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="box-border w-[17px] shrink-0 h-[17px] overflow-visible"
+                  >
+                    <path
+                      d="M16.004 4.648l-1.262-1.328q-.199-.132-.398-.099-.199 .033-.332 .166-.133 .133-.166 .332-.033 .199 .099 .398l1.328 1.262q.133 .133 .133 .398v5.379q0 .199-.166 .365-.166 .167-.365 .167-.199 0-.365-.167-.166-.166-.166-.365v-2.656q0-.664-.465-1.129-.465-.465-1.129-.465h-1.062v-3.187q0-.664-.465-1.129-.465-.465-1.129-.465h-5.313q-.664 0-1.129 .465-.464 .465-.464 1.129v10.094h-1.063q-.199 0-.365 .166-.166 .166-.166 .365 0 .199 .166 .365 .166 .166 .365 .166h10.625q.199 0 .365-.166 .166-.166 .166-.365 0-.199-.166-.365-.166-.166-.365-.166h-1.062v-5.844h1.062q.199 0 .365 .166 .166 .166 .166 .365v2.656q0 .664 .465 1.129 .465 .465 1.129 .465 .664 0 1.129-.465 .465-.465 .465-1.129v-5.379q0-.664-.465-1.129zM4.25 13.813v-10.094q0-.199 .166-.365 .166-.166 .365-.166h5.313q.199 0 .365 .166 .166 .166 .166 .365v10.094zM9.563 7.438q0 .199-.167 .365-.166 .166-.365 .166h-3.187q-.199 0-.365-.166-.166-.166-.166-.365 0-.2 .166-.366 .166-.166 .365-.166h3.187q.199 0 .365 .166 .167 .166 .167 .366z"
+                      fill="#475569"
+                    />
+                  </svg>
+                </div>
+                <div
+                  data-pencil-name="Bensin Text Group"
+                  class="box-border w-fit shrink-0 h-fit flex flex-col gap-[2px] justify-start items-start"
+                >
+                  <div
+                    data-pencil-name="Bensin Title"
+                    class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+                  >
+                    Bensin
+                  </div>
+                  <div
+                    data-pencil-name="Bensin Meta"
+                    class="text-[11px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-normal text-left [white-space:nowrap]"
+                  >
+                    Cash • Kemarin, 18:05
+                  </div>
+                </div>
+              </div>
+              <div
+                data-pencil-name="Bensin Amount"
+                class="text-[13px]/[normal] box-border text-[#DC2626] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+              >
+                - Rp 15.000
+              </div>
+            </div>
+          </div>
+        </div>
+        <div
+          data-pencil-name="Bottom Nav Container"
+          class="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-center items-start"
+        >
+          <div
+            data-pencil-name="Bottom Nav"
+            class="[box-sizing:content-box] w-[390px] shrink-0 h-[63.5px] flex flex-row gap-0 p-[8px_8px_10px_8px] justify-around items-center bg-[#FFFFFF] [border-width:1px_0px_0px_0px] [border-style:solid] [border-color:#E2E8F0] [margin:-0.5px_0px_0px_0px]"
+          >
+            <div
+              data-pencil-name="Nav Beranda"
+              class="box-border [flex:1_1_0] h-[46px] flex flex-col gap-[4px] justify-center items-center bg-[#00000000]"
+            >
+              <svg
+                data-pencil-name="Beranda Icon"
+                viewBox="0 0 20 20"
+                preserveAspectRatio="xMidYMid meet"
+                data-icon-name="house"
+                data-icon-set="phosphor"
+                xmlns="http://www.w3.org/2000/svg"
+                class="box-border w-[20px] h-[20px] shrink-0 overflow-visible"
+              >
+                <path
+                  d="M16.25 17.5h-3.75q-.547 0-.898-.352-.352-.351-.352-.898v-3.75h-2.5v3.75q0 .547-.352 .898-.351 .352-.898 .352h-3.75q-.547 0-.898-.352-.352-.351-.352-.898v-7.266q0-.546 .391-.859l6.25-5.703q.39-.313 .859-.313 .469 0 .859 .313l6.25 5.703q.391 .313 .391 .859v7.266q0 .547-.352 .898-.351 .352-.898 .352zM8.75 11.25h2.5q.547 0 .898 .352 .352 .351 .352 .898v3.75h3.75v-7.266l-6.25-5.625-6.25 5.625v7.266h3.75v-3.75q0-.547 .352-.898 .351-.352 .898-.352z"
+                  fill="#1d4ed8"
+                />
+              </svg>
+              <div
+                data-pencil-name="Beranda Label"
+                class="text-[11px]/[normal] box-border text-[#1D4ED8] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+              >
+                Beranda
+              </div>
+            </div>
+            <div
+              data-pencil-name="Nav Kantong"
+              class="box-border [flex:1_1_0] h-[46px] flex flex-col gap-[4px] justify-center items-center bg-[#00000000]"
+            >
+              <svg
+                data-pencil-name="Kantong Icon"
+                viewBox="0 0 20 20"
+                preserveAspectRatio="xMidYMid meet"
+                data-icon-name="wallet"
+                data-icon-set="phosphor"
+                xmlns="http://www.w3.org/2000/svg"
+                class="box-border w-[20px] h-[20px] shrink-0 overflow-visible"
+              >
+                <path
+                  d="M16.875 5.625h-12.5q-.234 0-.43-.195-.195-.196-.195-.43 0-.234 .195-.43 .196-.195 .43-.195h10.625q.234 0 .43-.195 .195-.196 .195-.43 0-.234-.195-.43-.196-.195-.43-.195h-10.625q-.781 0-1.328 .547-.547 .547-.547 1.328v10q0 .781 .547 1.328 .547 .547 1.328 .547h12.5q.547 0 .898-.352 .352-.351 .352-.898v-8.75q0-.547-.352-.898-.351-.352-.898-.352zM16.875 15.625h-12.5q-.234 0-.43-.195-.195-.196-.195-.43v-8.203q.313 .078 .625 .078h12.5zM13.125 11.25q0-.391 .273-.664 .274-.273 .665-.273 .39 0 .664 .273 .273 .273 .273 .664 0 .391-.273 .664-.274 .274-.664 .274-.391 0-.665-.274-.273-.273-.273-.664z"
+                  fill="#64748b"
+                />
+              </svg>
+              <div
+                data-pencil-name="Kantong Label"
+                class="text-[11px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-medium text-left [white-space:nowrap]"
+              >
+                Kantong
+              </div>
+            </div>
+            <div
+              data-pencil-name="Nav Piutang"
+              class="box-border [flex:1_1_0] h-[46px] flex flex-col gap-[4px] justify-center items-center bg-[#00000000]"
+            >
+              <svg
+                data-pencil-name="Piutang Icon"
+                viewBox="0 0 20 20"
+                preserveAspectRatio="xMidYMid meet"
+                data-icon-name="users"
+                data-icon-set="phosphor"
+                xmlns="http://www.w3.org/2000/svg"
+                class="box-border w-[20px] h-[20px] shrink-0 overflow-visible"
+              >
+                <path
+                  d="M9.453 12.344q1.328-.86 1.836-2.305 .508-1.445 .078-2.93-.429-1.484-1.679-2.421-1.25-.938-2.813-.938-1.562 0-2.812 .938-1.25 .937-1.68 2.421-.43 1.485 .078 2.93 .508 1.445 1.836 2.305-2.188 .781-3.516 2.734-.312 .313-.156 .664 .156 .352 .547 .352 .391 0 .547-.313 .937-1.25 2.265-1.953 1.329-.703 2.891-.703 1.563 0 2.891 .703 1.328 .703 2.187 1.953 .235 .313 .625 .313 .391 0 .547-.352 .156-.351-.078-.664-1.406-1.953-3.594-2.734zM3.438 8.438q0-1.407 1.015-2.422 1.016-1.016 2.422-1.016 1.406 0 2.422 1.016 1.016 1.015 1.016 2.422 0 1.406-1.016 2.421-1.016 1.016-2.422 1.016-1.406 0-2.422-1.016-1.015-1.015-1.015-2.421zM19.219 15.938q-.235 .156-.469 .117-.234-.039-.391-.274-.859-1.25-2.226-1.953-1.367-.703-2.852-.703-.312 0-.468-.195-.157-.196-.157-.43 0-.234 .157-.43 .156-.195 .468-.195 1.407 0 2.422-1.016 1.016-1.015 .977-2.421-.039-1.407-1.016-2.422-.976-1.016-2.461-1.016-.469 0-.859 .156-.313 .078-.508-.078-.195-.156-.273-.39-.079-.235 .039-.469 .117-.235 .351-.313 .625-.156 1.328-.156 1.485 0 2.735 .938 1.25 .937 1.718 2.421 .469 1.485-.078 2.93-.547 1.445-1.797 2.305 2.188 .781 3.516 2.734 .156 .235 .117 .469-.039 .234-.273 .391z"
+                  fill="#64748b"
+                />
+              </svg>
+              <div
+                data-pencil-name="Piutang Label"
+                class="text-[11px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-medium text-left [white-space:nowrap]"
+              >
+                Piutang
+              </div>
+            </div>
+            <div
+              data-pencil-name="Nav Mutasi"
+              class="box-border [flex:1_1_0] h-[46px] flex flex-col gap-[4px] justify-center items-center bg-[#00000000]"
+            >
+              <svg
+                data-pencil-name="Mutasi Icon"
+                viewBox="0 0 20 20"
+                preserveAspectRatio="xMidYMid meet"
+                data-icon-name="receipt"
+                data-icon-set="phosphor"
+                xmlns="http://www.w3.org/2000/svg"
+                class="box-border w-[20px] h-[20px] shrink-0 overflow-visible"
+              >
+                <path
+                  d="M5.313 8.125q0-.234 .195-.43 .195-.195 .43-.195h8.125q.234 0 .429 .195 .196 .196 .196 .43 0 .234-.196 .43-.195 .195-.429 .195h-8.125q-.235 0-.43-.195-.195-.196-.195-.43zM5.938 11.25h8.125q.234 0 .429-.195 .196-.196 .196-.43 0-.234-.196-.43-.195-.195-.429-.195h-8.125q-.235 0-.43 .195-.195 .196-.195 .43 0 .234 .195 .43 .195 .195 .43 .195zM18.125 4.375v11.875q0 .313-.312 .508-.313 .195-.625 .039l-2.188-1.094-2.187 1.094q-.313 .156-.625 0l-2.188-1.094-2.187 1.094q-.313 .156-.625 0l-2.188-1.094-2.187 1.094q-.313 .156-.625-.039-.313-.195-.313-.508v-11.875q0-.547 .352-.898 .351-.352 .898-.352h13.75q.547 0 .898 .352 .352 .351 .352 .898zM16.875 4.375h-13.75v10.859l1.563-.781q.312-.156 .625 0l2.187 1.094 2.188-1.094q.312-.156 .625 0l2.187 1.094 2.188-1.094q.312-.156 .625 0l1.562 .781z"
+                  fill="#64748b"
+                />
+              </svg>
+              <div
+                data-pencil-name="Mutasi Label"
+                class="text-[11px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-medium text-left [white-space:nowrap]"
+              >
+                Mutasi
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
+        data-pencil-name="Modal Backdrop Scrim"
+        class="box-border w-[390px] h-[844px] absolute left-0 top-0 bg-[#0F172A66] [z-index:1]"
+      ></div>
+      <div
+        data-pencil-name="Quick Input Bottom Sheet"
+        class="box-border w-[390px] h-[672px] [box-shadow:0px_-8px_28px_#0F172A26] absolute left-0 top-[172px] flex flex-col gap-[12px] p-[10px_20px_20px_20px] justify-start items-start bg-[#FFFFFF] rounded-[28px_28px_0px_0px] [z-index:2]"
+      >
+        <div
+          data-pencil-name="Sheet Handle Wrap"
+          class="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-center items-center"
+        >
+          <div
+            data-pencil-name="Drag Handle"
+            class="box-border w-[40px] shrink-0 h-[4px] bg-[#CBD5E1] rounded-[2px]"
+          ></div>
+        </div>
+        <div
+          data-pencil-name="Sheet Header"
+          class="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-between items-center"
+        >
+          <div
+            data-pencil-name="Sheet Title"
+            class="text-[18px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+          >
+            Catat Transaksi
+          </div>
+          <div
+            data-pencil-name="Close Sheet Button"
+            class="box-border w-[32px] shrink-0 h-[32px] flex flex-row gap-0 justify-center items-center bg-[#F1F5F9] rounded-[16px]"
+          >
+            <svg
+              data-pencil-name="Close Icon"
+              viewBox="0 0 16 16"
+              preserveAspectRatio="xMidYMid meet"
+              data-icon-name="x"
+              data-icon-set="phosphor"
+              xmlns="http://www.w3.org/2000/svg"
+              class="box-border w-[16px] shrink-0 h-[16px] overflow-visible"
+            >
+              <path
+                d="M12.875 12.125q.125 .188 .125 .375 0 .188-.156 .344-.156 .156-.344 .156-.187 0-.375-.125l-4.125-4.187-4.125 4.187q-.187 .125-.375 .125-.187 0-.344-.156-.156-.156-.156-.344 0-.187 .125-.375l4.188-4.125-4.188-4.125q-.125-.187-.094-.375 .032-.187 .157-.312 .125-.125 .312-.157 .188-.031 .375 .094l4.125 4.188 4.125-4.188q.188-.125 .375-.094 .188 .032 .313 .157 .125 .125 .156 .312 .031 .188-.094 .375l-4.187 4.125z"
+                fill="#64748b"
+              />
+            </svg>
+          </div>
+        </div>
+        <div
+          data-pencil-name="Mode Switcher"
+          class="box-border w-full h-fit shrink-0 flex flex-row gap-[4px] p-[4px] justify-start items-start bg-[#F1F5F9] rounded-[14px]"
+        >
+          <div
+            data-pencil-name="Tab Pengeluaran"
+            class="box-border [flex:1_1_0] h-[38px] [box-shadow:0px_2px_6px_#0F172A12] flex flex-row gap-0 justify-center items-center bg-[#FFFFFF] rounded-[10px]"
+          >
+            <div
+              data-pencil-name="Pengeluaran Label"
+              class="text-[13px]/[normal] box-border text-[#DC2626] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+            >
+              Pengeluaran
+            </div>
+          </div>
+          <div
+            data-pencil-name="Tab Pemasukan"
+            class="box-border [flex:1_1_0] h-[38px] flex flex-row gap-0 justify-center items-center bg-[#00000000] rounded-[10px]"
+          >
+            <div
+              data-pencil-name="Pemasukan Label"
+              class="text-[13px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+            >
+              Pemasukan
+            </div>
+          </div>
+        </div>
+        <div
+          data-pencil-name="Amount Display Section"
+          class="box-border w-full h-fit shrink-0 flex flex-col gap-[10px] p-[12px_16px] justify-start items-center bg-[#F8FAFC] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[18px]"
+        >
+          <div
+            data-pencil-name="Nominal Label"
+            class="text-[12px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-medium text-left [white-space:nowrap]"
+          >
+            Nominal Transaksi
+          </div>
+          <div
+            data-pencil-name="Nominal Value"
+            class="text-[34px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold tracking-[-1px] text-left [white-space:nowrap]"
+          >
+            Rp 25.000
+          </div>
+          <div
+            data-pencil-name="Preset Nominal Chips"
+            class="box-border w-full h-fit shrink-0 flex flex-row gap-[8px] justify-center items-start"
+          >
+            <div
+              data-pencil-name="Preset 10rb"
+              class="box-border [flex:1_1_0] h-[32px] flex flex-row gap-0 justify-center items-center bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[10px]"
+            >
+              <div
+                data-pencil-name="10rb Text"
+                class="text-[12px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                10rb
+              </div>
+            </div>
+            <div
+              data-pencil-name="Preset 15rb"
+              class="box-border [flex:1_1_0] h-[32px] flex flex-row gap-0 justify-center items-center bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[10px]"
+            >
+              <div
+                data-pencil-name="15rb Text"
+                class="text-[12px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                15rb
+              </div>
+            </div>
+            <div
+              data-pencil-name="Preset 20rb"
+              class="box-border [flex:1_1_0] h-[32px] flex flex-row gap-0 justify-center items-center bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[10px]"
+            >
+              <div
+                data-pencil-name="20rb Text"
+                class="text-[12px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                20rb
+              </div>
+            </div>
+            <div
+              data-pencil-name="Preset 50rb"
+              class="box-border [flex:1_1_0] h-[32px] flex flex-row gap-0 justify-center items-center bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[10px]"
+            >
+              <div
+                data-pencil-name="50rb Text"
+                class="text-[12px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                50rb
+              </div>
+            </div>
+          </div>
+        </div>
+        <div
+          data-pencil-name="Source Pocket Group"
+          class="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] justify-start items-start"
+        >
+          <div
+            data-pencil-name="Source Pocket Label"
+            class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+          >
+            Sumber Kantong
+          </div>
+          <div
+            data-pencil-name="Pocket Selector Row"
+            class="box-border w-full h-fit shrink-0 flex flex-row gap-[8px] justify-start items-start"
+          >
+            <div
+              data-pencil-name="Select Cash"
+              class="box-border [flex:1_1_0] h-fit flex flex-col gap-[2px] p-[10px_12px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[14px]"
+            >
+              <div
+                data-pencil-name="Cash Chip Name"
+                class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+              >
+                Cash
+              </div>
+              <div
+                data-pencil-name="Cash Chip Bal"
+                class="text-[11px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-normal text-left [white-space:nowrap]"
+              >
+                Rp 450rb
+              </div>
+            </div>
+            <div
+              data-pencil-name="Select DANA"
+              class="box-border [flex:1_1_0] h-fit flex flex-col gap-[2px] p-[10px_12px] justify-start items-start bg-[#EFF6FF] [outline:1.5px_solid_#1D4ED8] [outline-offset:-0.75px] rounded-[14px]"
+            >
+              <div
+                data-pencil-name="DANA Chip Name"
+                class="text-[13px]/[normal] box-border text-[#1D4ED8] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+              >
+                DANA
+              </div>
+              <div
+                data-pencil-name="DANA Chip Bal"
+                class="text-[11px]/[normal] box-border text-[#1D4ED8] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-normal text-left [white-space:nowrap]"
+              >
+                Rp 650rb
+              </div>
+            </div>
+            <div
+              data-pencil-name="Select GoPay"
+              class="box-border [flex:1_1_0] h-fit flex flex-col gap-[2px] p-[10px_12px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[14px]"
+            >
+              <div
+                data-pencil-name="GoPay Chip Name"
+                class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+              >
+                GoPay
+              </div>
+              <div
+                data-pencil-name="GoPay Chip Bal"
+                class="text-[11px]/[normal] box-border text-[#64748B] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-normal text-left [white-space:nowrap]"
+              >
+                Rp 400rb
+              </div>
+            </div>
+          </div>
+        </div>
+        <div
+          data-pencil-name="Category Group"
+          class="box-border w-full h-fit shrink-0 flex flex-col gap-[8px] justify-start items-start"
+        >
+          <div
+            data-pencil-name="Category Label"
+            class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+          >
+            Kategori
+          </div>
+          <div
+            data-pencil-name="Category Row 1"
+            class="box-border w-full h-fit shrink-0 flex flex-row gap-[8px] justify-start items-start"
+          >
+            <div
+              data-pencil-name="Cat Makan"
+              class="box-border w-fit shrink-0 h-[36px] flex flex-row gap-[6px] p-[0px_14px_0px_12px] justify-start items-center bg-[#0F172A] [outline:1px_solid_#0F172A] [outline-offset:-0.5px] rounded-[18px]"
+            >
+              <svg
+                data-pencil-name="Makan Icon"
+                viewBox="0 0 15 15"
+                preserveAspectRatio="xMidYMid meet"
+                data-icon-name="fork-knife"
+                data-icon-set="phosphor"
+                xmlns="http://www.w3.org/2000/svg"
+                class="box-border w-[15px] shrink-0 h-[15px] overflow-visible"
+              >
+                <path
+                  d="M4.453 4.219v-2.344q0-.176 .147-.322 .146-.147 .322-.147 .176 0 .322 .147 .147 .146 .147 .322v2.344q0 .176-.147 .322-.146 .147-.322 .147-.176 0-.322-.147-.147-.146-.147-.322zM7.031 1.816q-.058-.234-.205-.322-.146-.088-.351-.058-.205 .029-.293 .175-.088 .147-.088 .323l.469 2.812q0 .645-.469 1.143-.469 .498-1.172 .498-.703 0-1.172-.498-.469-.498-.469-1.143l.469-2.812q0-.176-.088-.323-.088-.146-.293-.175-.205-.03-.351 .058-.147 .088-.205 .322l-.469 2.872q0 .937 .586 1.64 .586 .703 1.523 .879v5.918q0 .176 .147 .322 .146 .147 .322 .147 .176 0 .322-.147 .147-.146 .147-.322v-5.918q.937-.176 1.523-.879 .586-.703 .586-1.64v-.059zM12.422 1.875v11.25q0 .176-.147 .322-.146 .147-.322 .147-.176 0-.322-.147-.147-.146-.147-.322v-3.281h-2.812q-.234 0-.352-.147-.117-.146-.117-.381 .235-1.757 .703-3.457 1.055-3.75 2.871-4.453 .235-.058 .44 .088 .205 .147 .205 .381zM11.484 2.695q-.996 .938-1.699 3.399-.351 1.406-.586 2.812h2.285z"
+                  fill="#ffffff"
+                />
+              </svg>
+              <div
+                data-pencil-name="Makan Text"
+                class="text-[12px]/[normal] box-border text-[#FFFFFF] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                Makan
+              </div>
+            </div>
+            <div
+              data-pencil-name="Cat Jajan"
+              class="box-border w-fit shrink-0 h-[36px] flex flex-row gap-[6px] p-[0px_14px_0px_12px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[18px]"
+            >
+              <svg
+                data-pencil-name="Jajan Icon"
+                viewBox="0 0 15 15"
+                preserveAspectRatio="xMidYMid meet"
+                data-icon-name="coffee"
+                data-icon-set="phosphor"
+                xmlns="http://www.w3.org/2000/svg"
+                class="box-border w-[15px] shrink-0 h-[15px] overflow-visible"
+              >
+                <path
+                  d="M4.688 3.281v-1.875q0-.176 .146-.322 .146-.146 .322-.146 .176 0 .323 .146 .146 .146 .146 .322v1.875q0 .176-.146 .323-.147 .146-.323 .146-.176 0-.322-.146-.146-.147-.146-.323zM7.031 3.75q.176 0 .323-.146 .146-.147 .146-.323v-1.875q0-.176-.146-.322-.147-.146-.323-.146-.176 0-.322 .146-.146 .146-.146 .322v1.875q0 .176 .146 .323 .146 .146 .322 .146zM8.906 3.75q.176 0 .323-.146 .146-.147 .146-.323v-1.875q0-.176-.146-.322-.147-.146-.323-.146-.176 0-.322 .146-.146 .146-.146 .322v1.875q0 .176 .146 .323 .146 .146 .322 .146zM14.531 7.031v.469q0 .938-.644 1.611-.645 .674-1.524 .733-.527 1.347-1.582 2.344h1.407q.175 0 .322 .146 .146 .146 .146 .322 0 .176-.146 .323-.147 .146-.322 .146h-10.313q-.176 0-.322-.146-.147-.147-.147-.323 0-.176 .147-.322 .146-.146 .322-.146h1.465q-.938-.821-1.436-1.905-.498-1.084-.498-2.314v-2.813q0-.176 .147-.322 .146-.146 .322-.146h10.313q.996 0 1.669 .673 .674 .674 .674 1.67zM11.719 5.625h-9.375v2.344q0 1.347 .703 2.49 .703 1.143 1.933 1.729h4.102q.879-.411 1.523-1.202 .645-.791 .938-1.728v-.059q.176-.586 .176-1.23zM13.594 7.031q0-.468-.264-.82-.264-.352-.674-.527v2.285q0 .469-.058 .879 .41-.118 .703-.498 .293-.381 .293-.85z"
+                  fill="#64748b"
+                />
+              </svg>
+              <div
+                data-pencil-name="Jajan Text"
+                class="text-[12px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                Jajan
+              </div>
+            </div>
+            <div
+              data-pencil-name="Cat Bensin"
+              class="box-border w-fit shrink-0 h-[36px] flex flex-row gap-[6px] p-[0px_14px_0px_12px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[18px]"
+            >
+              <svg
+                data-pencil-name="Bensin Icon"
+                viewBox="0 0 15 15"
+                preserveAspectRatio="xMidYMid meet"
+                data-icon-name="gas-pump"
+                data-icon-set="phosphor"
+                xmlns="http://www.w3.org/2000/svg"
+                class="box-border w-[15px] shrink-0 h-[15px] overflow-visible"
+              >
+                <path
+                  d="M14.121 4.102l-1.113-1.172q-.176-.117-.352-.088-.176 .029-.293 .146-.117 .117-.146 .293-.029 .176 .088 .352l1.172 1.113q.117 .117 .117 .352v4.746q0 .176-.147 .322-.146 .147-.322 .147-.176 0-.322-.147-.147-.146-.147-.322v-2.344q0-.586-.41-.996-.41-.41-.996-.41h-.937v-2.813q0-.586-.411-.996-.41-.41-.996-.41h-4.687q-.586 0-.996 .41-.41 .41-.41 .996v8.907h-.938q-.176 0-.322 .146-.147 .146-.147 .322 0 .176 .147 .323 .146 .146 .322 .146h9.375q.176 0 .322-.146 .147-.147 .147-.323 0-.176-.147-.322-.146-.146-.322-.146h-.937v-5.157h.937q.176 0 .322 .147 .147 .146 .147 .322v2.344q0 .586 .41 .996 .41 .41 .996 .41 .586 0 .996-.41 .41-.41 .41-.996v-4.746q0-.586-.41-.996zM3.75 12.188v-8.907q0-.176 .146-.322 .147-.146 .323-.146h4.687q.176 0 .323 .146 .146 .146 .146 .322v8.907zM8.438 6.563q0 .175-.147 .322-.146 .146-.322 .146h-2.813q-.176 0-.322-.146-.146-.147-.146-.322 0-.176 .146-.323 .146-.146 .322-.146h2.813q.176 0 .322 .146 .147 .147 .147 .323z"
+                  fill="#64748b"
+                />
+              </svg>
+              <div
+                data-pencil-name="Bensin Text"
+                class="text-[12px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                Bensin
+              </div>
+            </div>
+          </div>
+          <div
+            data-pencil-name="Category Row 2"
+            class="box-border w-full h-fit shrink-0 flex flex-row gap-[8px] justify-start items-start"
+          >
+            <div
+              data-pencil-name="Cat Ongkos"
+              class="box-border w-fit shrink-0 h-[36px] flex flex-row gap-[6px] p-[0px_14px_0px_12px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[18px]"
+            >
+              <svg
+                data-pencil-name="Ongkos Icon"
+                viewBox="0 0 15 15"
+                preserveAspectRatio="xMidYMid meet"
+                data-icon-name="bus"
+                data-icon-set="phosphor"
+                xmlns="http://www.w3.org/2000/svg"
+                class="box-border w-[15px] shrink-0 h-[15px] overflow-visible"
+              >
+                <path
+                  d="M11.133 1.875h-7.266q-.762 0-1.318 .557-.557 .556-.557 1.318v8.906q0 .41 .264 .674 .264 .264 .674 .264h1.406q.41 0 .674-.264 .263-.264 .263-.674v-.937h4.454v.937q0 .41 .263 .674 .264 .264 .674 .264h1.406q.41 0 .674-.264 .264-.264 .264-.674v-8.906q0-.762-.557-1.318-.556-.557-1.318-.557zM2.93 10.781v-3.281h9.14v3.281zM2.93 4.688h9.14v1.875h-9.14zM3.867 2.813h7.266q.41 0 .674 .263 .263 .264 .263 .674h-9.14q0-.41 .263-.674 .264-.263 .674-.263zM4.336 12.656h-1.406v-.937h1.406zM10.664 12.656v-.937h1.406v.937zM5.508 9.141q0 .293-.205 .498-.205 .205-.498 .205-.293 0-.498-.205-.205-.205-.205-.498 0-.293 .205-.498 .205-.205 .498-.205 .293 0 .498 .205 .205 .205 .205 .498zM10.898 9.141q0 .293-.205 .498-.205 .205-.498 .205-.293 0-.498-.205-.205-.205-.205-.498 0-.293 .205-.498 .205-.205 .498-.205 .293 0 .498 .205 .205 .205 .205 .498z"
+                  fill="#64748b"
+                />
+              </svg>
+              <div
+                data-pencil-name="Ongkos Text"
+                class="text-[12px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                Ongkos
+              </div>
+            </div>
+            <div
+              data-pencil-name="Cat Lainnya"
+              class="box-border w-fit shrink-0 h-[36px] flex flex-row gap-[6px] p-[0px_14px_0px_12px] justify-start items-center bg-[#FFFFFF] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[18px]"
+            >
+              <svg
+                data-pencil-name="Lainnya Icon"
+                viewBox="0 0 15 15"
+                preserveAspectRatio="xMidYMid meet"
+                data-icon-name="dots-three-circle"
+                data-icon-set="phosphor"
+                xmlns="http://www.w3.org/2000/svg"
+                class="box-border w-[15px] shrink-0 h-[15px] overflow-visible"
+              >
+                <path
+                  d="M7.5 1.406q-1.641 0-3.047 .821-1.406 .82-2.226 2.226-.821 1.406-.821 3.047 0 1.641 .821 3.047 .82 1.406 2.226 2.226 1.406 .821 3.047 .821 1.641 0 3.047-.821 1.406-.82 2.226-2.226 .821-1.406 .821-3.047 0-1.641-.821-3.047-.82-1.406-2.226-2.226-1.406-.821-3.047-.821zM7.5 12.656q-1.406 0-2.578-.703-1.172-.703-1.875-1.875-.703-1.172-.703-2.578 0-1.406 .703-2.578 .703-1.172 1.875-1.875 1.172-.703 2.578-.703 1.406 0 2.578 .703 1.172 .703 1.875 1.875 .703 1.172 .703 2.578 0 1.406-.703 2.578-.703 1.172-1.875 1.875-1.172 .703-2.578 .703zM8.203 7.5q0 .293-.205 .498-.205 .205-.498 .205-.293 0-.498-.205-.205-.205-.205-.498 0-.293 .205-.498 .205-.205 .498-.205 .293 0 .498 .205 .205 .205 .205 .498zM11.016 7.5q0 .293-.205 .498-.206 .205-.498 .205-.293 0-.499-.205-.205-.205-.205-.498 0-.293 .205-.498 .206-.205 .499-.205 .292 0 .498 .205 .205 .205 .205 .498zM5.391 7.5q0 .293-.205 .498-.206 .205-.498 .205-.293 0-.499-.205-.205-.205-.205-.498 0-.293 .205-.498 .206-.205 .499-.205 .292 0 .498 .205 .205 .205 .205 .498z"
+                  fill="#64748b"
+                />
+              </svg>
+              <div
+                data-pencil-name="Lainnya Text"
+                class="text-[12px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-semibold text-left [white-space:nowrap]"
+              >
+                Lainnya
+              </div>
+            </div>
+          </div>
+        </div>
+        <div
+          data-pencil-name="Catatan Group"
+          class="box-border w-full h-fit shrink-0 flex flex-col gap-[6px] justify-start items-start"
+        >
+          <div
+            data-pencil-name="Catatan Label"
+            class="text-[13px]/[normal] box-border text-[#0F172A] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+          >
+            Catatan (Opsional)
+          </div>
+          <div
+            data-pencil-name="Catatan Input Box"
+            class="box-border w-full h-[42px] shrink-0 flex flex-row gap-0 p-[0px_14px] justify-start items-center bg-[#F8FAFC] [outline:1px_solid_#E2E8F0] [outline-offset:-0.5px] rounded-[12px]"
+          >
+            <div
+              data-pencil-name="Catatan Placeholder"
+              class="text-[13px]/[normal] box-border text-[#94A3B8] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-normal text-left [white-space:nowrap]"
+            >
+              Contoh: Nasi Padang, Pertalite...
+            </div>
+          </div>
+        </div>
+        <div
+          data-pencil-name="Simpan Transaksi CTA"
+          class="box-border w-full h-[48px] shrink-0 flex flex-row gap-0 justify-center items-center bg-[#0F172A] rounded-[16px]"
+        >
+          <div
+            data-pencil-name="Simpan Transaksi Label"
+            class="text-[15px]/[normal] box-border text-[#FFFFFF] font-['Plus_Jakarta_Sans',system-ui,sans-serif] font-bold text-left [white-space:nowrap]"
+          >
+            Simpan Transaksi
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

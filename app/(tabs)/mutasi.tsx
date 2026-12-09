@@ -1,0 +1,837 @@
+import React, { useCallback, useMemo, useState } from "react";
+import {
+  Image,
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useFocusEffect } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Search, Trash2, X } from "lucide-react-native";
+import { ConfirmModal } from "../../src/components/ConfirmModal";
+import { DigitalWalletCard } from "../../src/components/DigitalWalletCard";
+import { TransactionItem } from "../../src/components/TransactionItem";
+import { getAllPockets, getTotalBalance } from "../../src/db/pockets";
+import {
+  deleteTransaction,
+  getAllTransactions,
+  getMonthlyCashflow,
+} from "../../src/db/transactions";
+import { Colors, Fonts } from "../../src/theme/tokens";
+import { Pocket, Transaction } from "../../src/types/models";
+import {
+  calculateMonthlySafeLimit,
+  formatDateShort,
+  formatRupiah,
+  formatTime,
+  getDateGroupLabel,
+} from "../../src/utils/format";
+
+type FilterType = "all" | "income" | "expense" | "transfer" | "piutang";
+
+const TYPE_OPTIONS: { key: FilterType; label: string }[] = [
+  { key: "all", label: "Semua Jenis" },
+  { key: "income", label: "Masuk" },
+  { key: "expense", label: "Keluar" },
+  { key: "transfer", label: "Transfer" },
+  { key: "piutang", label: "Piutang" },
+];
+
+export default function MutasiScreen() {
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [pockets, setPockets] = useState<Pocket[]>([]);
+  const [totalBalance, setTotalBalance] = useState(0);
+  const [monthlyIncome, setMonthlyIncome] = useState(0);
+  const [monthlyExpense, setMonthlyExpense] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [txToDelete, setTxToDelete] = useState<Transaction | null>(null);
+
+  const [filterType, setFilterType] = useState<FilterType>("all");
+  const [filterPocketId, setFilterPocketId] = useState<number | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<"type" | "pocket" | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+
+  const loadData = useCallback(async () => {
+    const [txList, pocketList, balance, cashflow] = await Promise.all([
+      getAllTransactions(),
+      getAllPockets(),
+      getTotalBalance(),
+      getMonthlyCashflow(),
+    ]);
+    setTransactions(txList);
+    setPockets(pocketList);
+    setTotalBalance(balance);
+    setMonthlyIncome(cashflow.income);
+    setMonthlyExpense(cashflow.expense);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
+
+  async function onRefresh() {
+    setRefreshing(true);
+    await loadData();
+    setRefreshing(false);
+  }
+
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter((tx) => {
+      if (filterType === "income" && tx.type !== "income") return false;
+      if (filterType === "expense" && tx.type !== "expense") return false;
+      if (filterType === "transfer" && tx.type !== "transfer") return false;
+      if (filterType === "piutang" && tx.category !== "Piutang") return false;
+
+      if (
+        filterPocketId !== null &&
+        tx.pocket_id !== filterPocketId &&
+        tx.target_pocket_id !== filterPocketId
+      ) {
+        return false;
+      }
+
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchNote = tx.note?.toLowerCase().includes(q) ?? false;
+        const matchCat = tx.category.toLowerCase().includes(q);
+        if (!matchNote && !matchCat) return false;
+      }
+      return true;
+    });
+  }, [transactions, filterType, filterPocketId, searchQuery]);
+
+  const groupedSections = useMemo(() => {
+    const map = new Map<string, Transaction[]>();
+    for (const tx of filteredTransactions) {
+      const label = getDateGroupLabel(tx.transaction_date);
+      const list = map.get(label) ?? [];
+      list.push(tx);
+      map.set(label, list);
+    }
+    return Array.from(map.entries());
+  }, [filteredTransactions]);
+
+  function handleDeleteTx(tx: Transaction) {
+    setTxToDelete(tx);
+  }
+
+  async function confirmDeleteTx() {
+    if (!txToDelete) return;
+    const id = txToDelete.id;
+    setTxToDelete(null);
+    await deleteTransaction(id);
+    setSelectedTx(null);
+    loadData();
+  }
+
+  const safeLimit = useMemo(
+    () => calculateMonthlySafeLimit(transactions, totalBalance),
+    [transactions, totalBalance]
+  );
+  const sisaBatas = Math.max(safeLimit.idealMonthlyLimit - monthlyExpense, 0);
+  const now = new Date();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const daysRemainingInMonth = Math.max(daysInMonth - now.getDate() + 1, 1);
+  const dailyAllowance = Math.round(sisaBatas / Math.max(daysRemainingInMonth, 1));
+  const usagePercent =
+    safeLimit.idealMonthlyLimit > 0
+      ? (monthlyExpense / safeLimit.idealMonthlyLimit) * 100
+      : monthlyExpense > 0
+      ? 100
+      : 0;
+  const progressWidthPercent = Math.min(100, Math.max(0, usagePercent));
+  let progressColor: string = Colors.incomeOnDark;
+  if (usagePercent >= 100) {
+    progressColor = Colors.expenseOnDark;
+  } else if (usagePercent >= 75) {
+    progressColor = "#FBBF24";
+  }
+
+  const isTypeActive = filterType !== "all";
+  const isPocketActive = filterPocketId !== null;
+  const activeTypeLabel =
+    TYPE_OPTIONS.find((opt) => opt.key === filterType)?.label ?? "Semua Jenis";
+  const activePocketLabel =
+    filterPocketId === null
+      ? "Semua Kantong"
+      : pockets.find((p) => p.id === filterPocketId)?.name ?? "Semua Kantong";
+
+  return (
+    <SafeAreaView
+      edges={["top"]}
+      style={{ flex: 1, backgroundColor: Colors.bgCanvas }}
+    >
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 16,
+          paddingBottom: 108,
+          gap: 14,
+        }}
+      >
+        {/* Header */}
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={{
+              flex: 1,
+              marginRight: 12,
+              fontFamily: Fonts.bold,
+              fontSize: 22,
+              letterSpacing: -0.4,
+              color: Colors.textPrimary,
+            }}
+          >
+            Riwayat Transaksi
+          </Text>
+
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => setSearchOpen((prev) => !prev)}
+            style={[
+              mutasiStyles.searchBtn,
+              searchOpen && mutasiStyles.searchBtnActive,
+            ]}
+          >
+            <Search
+              size={17}
+              color={searchOpen ? "#FFFFFF" : Colors.textPrimary}
+              strokeWidth={2}
+            />
+          </TouchableOpacity>
+        </View>
+
+        {searchOpen && (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              backgroundColor: Colors.bgSurface,
+              borderWidth: 1,
+              borderColor: Colors.borderDefault,
+              borderRadius: 14,
+              paddingHorizontal: 12,
+              height: 42,
+              gap: 8,
+            }}
+          >
+            <Search size={15} color={Colors.textMuted} />
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Cari catatan atau kategori..."
+              placeholderTextColor={Colors.textMuted}
+              style={{
+                flex: 1,
+                fontFamily: Fonts.regular,
+                fontSize: 13,
+                color: Colors.textPrimary,
+                padding: 0,
+              }}
+            />
+            {searchQuery.length > 0 && (
+              <Pressable onPress={() => setSearchQuery("")}>
+                <X size={15} color={Colors.textSecondary} />
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        {/* Mutasi Wallet Card */}
+        <DigitalWalletCard
+          height={178}
+          contentStyle={{
+            paddingTop: 16,
+            paddingBottom: 14,
+            justifyContent: "flex-start",
+          }}
+          claspContent={
+            <Text
+              numberOfLines={1}
+              style={{
+                fontFamily: Fonts.bold,
+                fontSize: 11,
+                color: "#E2E8F0",
+              }}
+            >
+              {formatRupiah(dailyAllowance)}/hari
+            </Text>
+          }
+        >
+          {/* Bagian Utama: Hero Sisa Batas Aman */}
+          <View style={{ gap: 2, paddingRight: 118 }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                fontFamily: Fonts.medium,
+                fontSize: 12.5,
+                color: "#94A3B8",
+              }}
+            >
+              Sisa Batas Aman
+            </Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.72}
+              style={{
+                fontFamily: Fonts.bold,
+                fontSize: 28,
+                letterSpacing: -0.6,
+                color: "#FFFFFF",
+              }}
+            >
+              {formatRupiah(sisaBatas)}
+            </Text>
+          </View>
+
+          {/* Progress Bar Tipis */}
+          <View
+            style={{
+              height: 4,
+              borderRadius: 2,
+              backgroundColor: "rgba(255,255,255,0.12)",
+              overflow: "hidden",
+              marginTop: 8,
+            }}
+          >
+            <View
+              style={{
+                height: "100%",
+                borderRadius: 2,
+                width: `${progressWidthPercent}%`,
+                backgroundColor: progressColor,
+              }}
+            />
+          </View>
+
+          {/* Footer Bar Kapsul 2 Kolom Simetris */}
+          <View
+            style={{
+              backgroundColor: "rgba(255, 255, 255, 0.06)",
+              borderRadius: 12,
+              paddingVertical: 8,
+              paddingHorizontal: 12,
+              marginTop: 8,
+              flexDirection: "row",
+              alignItems: "center",
+            }}
+          >
+            {/* Kolom Kiri: Masuk */}
+            <View
+              style={{
+                flex: 1,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <ArrowDownLeft size={15} color="#34D399" />
+              <View style={{ flex: 1 }}>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontFamily: Fonts.regular,
+                    fontSize: 11,
+                    color: "#94A3B8",
+                  }}
+                >
+                  Masuk
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                  style={{
+                    fontFamily: Fonts.bold,
+                    fontSize: 13.5,
+                    color: "#34D399",
+                  }}
+                >
+                  {formatRupiah(monthlyIncome)}
+                </Text>
+              </View>
+            </View>
+
+            {/* Garis Vertikal Tengah */}
+            <View
+              style={{
+                width: 1,
+                height: 26,
+                backgroundColor: "rgba(255, 255, 255, 0.1)",
+                marginHorizontal: 12,
+              }}
+            />
+
+            {/* Kolom Kanan: Keluar */}
+            <View
+              style={{
+                flex: 1,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <ArrowUpRight size={15} color="#F87171" />
+              <View style={{ flex: 1 }}>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontFamily: Fonts.regular,
+                    fontSize: 11,
+                    color: "#94A3B8",
+                  }}
+                >
+                  Keluar
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                  style={{
+                    fontFamily: Fonts.bold,
+                    fontSize: 13.5,
+                    color: "#F87171",
+                  }}
+                >
+                  {formatRupiah(monthlyExpense)}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </DigitalWalletCard>
+
+        {/* Filter Dropdowns */}
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 10,
+          }}
+        >
+          {/* Dropdown Kiri: Jenis Transaksi */}
+          <Pressable
+            onPress={() => setOpenDropdown("type")}
+            style={{
+              flex: 1,
+              height: 40,
+              borderRadius: 12,
+              paddingHorizontal: 12,
+              backgroundColor: "#FFFFFF",
+              borderWidth: 1,
+              borderColor: isTypeActive ? "#0F172A" : "#E2E8F0",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 6,
+            }}
+          >
+            <Text
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                fontFamily: isTypeActive ? Fonts.semiBold : Fonts.medium,
+                fontSize: 13,
+                color: isTypeActive ? "#0F172A" : Colors.textSecondary,
+              }}
+            >
+              {activeTypeLabel}
+            </Text>
+            <ChevronDown
+              size={16}
+              color={isTypeActive ? "#0F172A" : Colors.textSecondary}
+            />
+          </Pressable>
+
+          {/* Dropdown Kanan: Kantong */}
+          <Pressable
+            onPress={() => setOpenDropdown("pocket")}
+            style={{
+              flex: 1,
+              height: 40,
+              borderRadius: 12,
+              paddingHorizontal: 12,
+              backgroundColor: "#FFFFFF",
+              borderWidth: 1,
+              borderColor: isPocketActive ? "#0F172A" : "#E2E8F0",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 6,
+            }}
+          >
+            <Text
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                fontFamily: isPocketActive ? Fonts.semiBold : Fonts.medium,
+                fontSize: 13,
+                color: isPocketActive ? "#0F172A" : Colors.textSecondary,
+              }}
+            >
+              {activePocketLabel}
+            </Text>
+            <ChevronDown
+              size={16}
+              color={isPocketActive ? "#0F172A" : Colors.textSecondary}
+            />
+          </Pressable>
+        </View>
+
+        {/* Grouped Transaction List */}
+        {groupedSections.length === 0 ? (
+          <View
+            style={{
+              backgroundColor: Colors.bgSurface,
+              borderWidth: 1,
+              borderColor: Colors.borderDefault,
+              borderRadius: 16,
+              padding: 24,
+              alignItems: "center",
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: Fonts.regular,
+                fontSize: 13,
+                color: Colors.textSecondary,
+              }}
+            >
+              Tidak ada riwayat yang sesuai filter.
+            </Text>
+          </View>
+        ) : (
+          groupedSections.map(([dateLabel, items]) => (
+            <View key={dateLabel} style={{ gap: 8 }}>
+              <Text
+                style={{
+                  fontFamily: Fonts.bold,
+                  fontSize: 12,
+                  color: Colors.textSecondary,
+                }}
+              >
+                {dateLabel}
+              </Text>
+              <View
+                style={{
+                  backgroundColor: Colors.bgSurface,
+                  borderWidth: 1,
+                  borderColor: Colors.borderDefault,
+                  borderRadius: 16,
+                  paddingVertical: 8,
+                  paddingHorizontal: 14,
+                  gap: 6,
+                }}
+              >
+                {items.map((tx) => (
+                  <TransactionItem
+                    key={tx.id}
+                    transaction={tx}
+                    variant="mutasi"
+                    onPress={setSelectedTx}
+                  />
+                ))}
+              </View>
+            </View>
+          ))
+        )}
+      </ScrollView>
+
+      {/* Filter Dropdown Modal */}
+      <Modal
+        visible={openDropdown !== null}
+        transparent
+        statusBarTranslucent
+        animationType="fade"
+        onRequestClose={() => setOpenDropdown(null)}
+      >
+        <Pressable
+          onPress={() => setOpenDropdown(null)}
+          style={{
+            flex: 1,
+            backgroundColor: Colors.scrim,
+            justifyContent: "center",
+            padding: 24,
+          }}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: "#FFFFFF",
+              borderRadius: 20,
+              padding: 16,
+              maxHeight: "70%",
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: Fonts.bold,
+                fontSize: 15,
+                color: "#0F172A",
+                marginBottom: 8,
+                paddingHorizontal: 4,
+              }}
+            >
+              {openDropdown === "type" ? "Pilih Jenis Transaksi" : "Pilih Kantong"}
+            </Text>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {openDropdown === "type"
+                ? TYPE_OPTIONS.map((opt) => {
+                    const selected = filterType === opt.key;
+                    return (
+                      <Pressable
+                        key={opt.key}
+                        onPress={() => {
+                          setFilterType(opt.key);
+                          setOpenDropdown(null);
+                        }}
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          paddingVertical: 12,
+                          paddingHorizontal: 12,
+                          borderRadius: 12,
+                          backgroundColor: selected ? "#F8FAFC" : "transparent",
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontFamily: selected ? Fonts.semiBold : Fonts.medium,
+                            fontSize: 14,
+                            color: selected ? "#0F172A" : Colors.textSecondary,
+                          }}
+                        >
+                          {opt.label}
+                        </Text>
+                        {selected && <Check size={16} color="#0F172A" />}
+                      </Pressable>
+                    );
+                  })
+                : [
+                    { id: null as number | null, name: "Semua Kantong" },
+                    ...pockets.map((p) => ({
+                      id: p.id as number | null,
+                      name: p.name,
+                    })),
+                  ].map((opt) => {
+                    const selected = filterPocketId === opt.id;
+                    return (
+                      <Pressable
+                        key={opt.id === null ? "all-pockets" : String(opt.id)}
+                        onPress={() => {
+                          setFilterPocketId(opt.id);
+                          setOpenDropdown(null);
+                        }}
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          paddingVertical: 12,
+                          paddingHorizontal: 12,
+                          borderRadius: 12,
+                          backgroundColor: selected ? "#F8FAFC" : "transparent",
+                        }}
+                      >
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            flex: 1,
+                            marginRight: 8,
+                            fontFamily: selected ? Fonts.semiBold : Fonts.medium,
+                            fontSize: 14,
+                            color: selected ? "#0F172A" : Colors.textSecondary,
+                          }}
+                        >
+                          {opt.name}
+                        </Text>
+                        {selected && <Check size={16} color="#0F172A" />}
+                      </Pressable>
+                    );
+                  })}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Transaction Detail Modal */}
+      <Modal
+        visible={Boolean(selectedTx)}
+        transparent
+        statusBarTranslucent
+        animationType="fade"
+        onRequestClose={() => setSelectedTx(null)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: Colors.scrim,
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          {selectedTx && (
+            <View
+              style={{
+                backgroundColor: Colors.bgSurface,
+                borderRadius: 24,
+                padding: 20,
+                gap: 14,
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  style={{
+                    flex: 1,
+                    marginRight: 12,
+                    fontFamily: Fonts.bold,
+                    fontSize: 16,
+                    color: Colors.textPrimary,
+                  }}
+                >
+                  Detail Transaksi
+                </Text>
+                <Pressable onPress={() => setSelectedTx(null)}>
+                  <X size={18} color={Colors.textSecondary} />
+                </Pressable>
+              </View>
+
+              <Text
+                style={{
+                  fontFamily: Fonts.bold,
+                  fontSize: 26,
+                  color:
+                    selectedTx.type === "income"
+                      ? Colors.income
+                      : selectedTx.type === "transfer"
+                      ? Colors.transfer
+                      : Colors.expense,
+                }}
+              >
+                {selectedTx.type === "income" ? "+ " : selectedTx.type === "expense" ? "- " : ""}
+                {formatRupiah(selectedTx.amount)}
+              </Text>
+
+              <View style={{ gap: 6 }}>
+                <Text style={{ fontFamily: Fonts.regular, fontSize: 13, color: Colors.textSecondary }}>
+                  Kategori: <Text style={{ fontFamily: Fonts.semiBold, color: Colors.textPrimary }}>{selectedTx.category}</Text>
+                </Text>
+                <Text style={{ fontFamily: Fonts.regular, fontSize: 13, color: Colors.textSecondary }}>
+                  Kantong: <Text style={{ fontFamily: Fonts.semiBold, color: Colors.textPrimary }}>
+                    {selectedTx.type === "transfer"
+                      ? `${selectedTx.pocket_name} → ${selectedTx.target_pocket_name}`
+                      : selectedTx.pocket_name}
+                  </Text>
+                </Text>
+                <Text style={{ fontFamily: Fonts.regular, fontSize: 13, color: Colors.textSecondary }}>
+                  Waktu: <Text style={{ fontFamily: Fonts.semiBold, color: Colors.textPrimary }}>
+                    {formatDateShort(selectedTx.transaction_date)}, {formatTime(selectedTx.transaction_date)}
+                  </Text>
+                </Text>
+                {selectedTx.note?.trim() ? (
+                  <Text style={{ fontFamily: Fonts.regular, fontSize: 13, color: Colors.textSecondary }}>
+                    Catatan: <Text style={{ fontFamily: Fonts.semiBold, color: Colors.textPrimary }}>{selectedTx.note.trim()}</Text>
+                  </Text>
+                ) : null}
+              </View>
+
+              {selectedTx.receipt_uri?.trim() ? (
+                <Image
+                  source={{ uri: selectedTx.receipt_uri }}
+                  style={{
+                    width: "100%",
+                    height: 180,
+                    borderRadius: 14,
+                    backgroundColor: Colors.bgMuted,
+                  }}
+                  resizeMode="cover"
+                />
+              ) : null}
+
+              <Pressable
+                onPress={() => handleDeleteTx(selectedTx)}
+                style={{
+                  height: 44,
+                  borderRadius: 14,
+                  backgroundColor: Colors.expenseSoft,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                }}
+              >
+                <Trash2 size={16} color={Colors.expense} />
+                <Text
+                  style={{
+                    fontFamily: Fonts.bold,
+                    fontSize: 13,
+                    color: Colors.expense,
+                  }}
+                >
+                  Hapus & Kembalikan Saldo
+                </Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      </Modal>
+
+      <ConfirmModal
+        visible={txToDelete !== null}
+        title="Hapus Transaksi?"
+        message="Transaksi ini akan dihapus dan saldo kantong terkait akan dikembalikan otomatis."
+        variant="danger"
+        confirmText="Hapus"
+        cancelText="Batal"
+        onConfirm={confirmDeleteTx}
+        onCancel={() => setTxToDelete(null)}
+      />
+    </SafeAreaView>
+  );
+}
+
+const mutasiStyles = StyleSheet.create({
+  searchBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.bgSurface,
+    borderWidth: 1,
+    borderColor: Colors.borderDefault,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchBtnActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+});
