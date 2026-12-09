@@ -1,7 +1,7 @@
 import "../global.css";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -14,11 +14,14 @@ import {
   useFonts,
 } from "@expo-google-fonts/plus-jakarta-sans";
 import { getDatabase } from "../src/db/client";
-import { Colors } from "../src/theme/tokens";
 import { isOnboardingDone } from "../src/utils/preferences";
 
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+const SPLASH_BG = "#0F172A";
+
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
@@ -27,59 +30,44 @@ export default function RootLayout() {
   });
 
   const [ready, setReady] = useState(false);
-  const router = useRouter();
-  const segments = useSegments();
 
   useEffect(() => {
-    async function bootstrap() {
-      await getDatabase();
-      setReady(true);
-    }
-    bootstrap();
-  }, []);
-
-  useEffect(() => {
-    if (!ready || !fontsLoaded) return;
-    const inOnboarding = segments[0] === "onboarding";
-    if (inOnboarding) return;
-
     let cancelled = false;
-    isOnboardingDone().then((done) => {
-      if (!cancelled && !done) {
-        router.replace("/onboarding");
+
+    async function bootstrap() {
+      try {
+        await Promise.all([getDatabase(), isOnboardingDone()]);
+      } catch {
+        // Proceed to routing even if initialization throws; IndexGate handles fallback.
+      } finally {
+        if (!cancelled) {
+          setReady(true);
+        }
       }
-    });
+    }
+
+    bootstrap();
 
     return () => {
       cancelled = true;
     };
-  }, [ready, fontsLoaded, segments, router]);
+  }, []);
 
-  if (!ready || !fontsLoaded) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: Colors.bgCanvas,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <ActivityIndicator size="large" color={Colors.primary} />
-      </View>
-    );
+  if (!ready || (!fontsLoaded && !fontError)) {
+    return null;
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: SPLASH_BG }}>
       <SafeAreaProvider>
         <StatusBar style="dark" />
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: Colors.bgCanvas },
+            contentStyle: { backgroundColor: SPLASH_BG },
           }}
         >
+          <Stack.Screen name="index" options={{ animation: "none" }} />
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="onboarding" />
           <Stack.Screen

@@ -38,6 +38,7 @@ import {
   pickBackupJson,
 } from "../src/utils/exportData";
 import { setOnboardingDone, setUserName } from "../src/utils/preferences";
+import { hideSplashOnReady } from "../src/utils/splash";
 
 interface PresetPocket {
   key: LogoKey;
@@ -401,7 +402,11 @@ export default function OnboardingScreen() {
 
   if (step === 1) {
     return (
-      <SafeAreaView edges={["top"]} style={styles.screen}>
+      <SafeAreaView
+        edges={["top"]}
+        onLayout={hideSplashOnReady}
+        style={styles.screen}
+      >
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={styles.introScrollContent}

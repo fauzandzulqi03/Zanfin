@@ -30,6 +30,7 @@ import {
   getUserName,
   setHideBalance,
 } from "../../src/utils/preferences";
+import { hideSplashOnReady } from "../../src/utils/splash";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const POCKET_CARD_GAP = 8;
@@ -94,6 +95,7 @@ export default function BerandaScreen() {
   return (
     <SafeAreaView
       edges={["top"]}
+      onLayout={hideSplashOnReady}
       style={{ flex: 1, backgroundColor: Colors.bgCanvas }}
     >
       <ScrollView
