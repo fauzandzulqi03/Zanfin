@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeftRight, Plus } from "lucide-react-native";
 import { CatatSheet } from "../../src/components/CatatSheet";
 import { PocketAvatar } from "../../src/components/PocketAvatar";
@@ -13,6 +13,7 @@ import { Pocket } from "../../src/types/models";
 import { formatRupiah } from "../../src/utils/format";
 
 export default function KantongScreen() {
+  const insets = useSafeAreaInsets();
   const [pockets, setPockets] = useState<Pocket[]>([]);
   const [totalBalance, setTotalBalance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -43,11 +44,15 @@ export default function KantongScreen() {
   }
 
   return (
-    <SafeAreaView
-      edges={["top"]}
-      style={{ flex: 1, backgroundColor: Colors.bgCanvas }}
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: Colors.bgCanvas,
+        paddingTop: insets.top,
+      }}
     >
       <ScrollView
+        contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -218,7 +223,7 @@ export default function KantongScreen() {
         onClose={() => setTransferVisible(false)}
         onSaved={loadData}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

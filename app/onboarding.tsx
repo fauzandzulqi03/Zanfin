@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -173,6 +173,13 @@ export default function OnboardingScreen() {
   const bottomPad = Math.max(insets.bottom, 16);
 
   const [step, setStep] = useState<1 | 2>(1);
+  const [hasLaidOut, setHasLaidOut] = useState(false);
+
+  useEffect(() => {
+    if (hasLaidOut) {
+      hideSplashOnReady();
+    }
+  }, [hasLaidOut]);
   const [userNameInput, setUserNameInput] = useState("");
   const [nameFocused, setNameFocused] = useState(false);
   const [presets, setPresets] = useState<PresetPocket[]>(INITIAL_PRESETS);
@@ -402,10 +409,11 @@ export default function OnboardingScreen() {
 
   if (step === 1) {
     return (
-      <SafeAreaView
-        edges={["top"]}
-        onLayout={hideSplashOnReady}
-        style={styles.screen}
+      <View
+        onLayout={() => {
+          if (!hasLaidOut) setHasLaidOut(true);
+        }}
+        style={[styles.screen, { paddingTop: insets.top }]}
       >
         <ScrollView
           style={{ flex: 1 }}
@@ -484,7 +492,7 @@ export default function OnboardingScreen() {
           </View>
         </View>
         {confirmModalElement}
-      </SafeAreaView>
+      </View>
     );
   }
 

@@ -80,6 +80,10 @@ export default function TabsLayout() {
       tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         headerShown: false,
+        animation: "none",
+        tabBarHideOnKeyboard: false,
+        lazy: false,
+        sceneStyle: { backgroundColor: Colors.bgCanvas },
       }}
     >
       <Tabs.Screen

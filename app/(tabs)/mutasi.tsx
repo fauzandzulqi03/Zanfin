@@ -12,11 +12,15 @@ import {
   View,
 } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Search, Trash2, X } from "lucide-react-native";
 import { ConfirmModal } from "../../src/components/ConfirmModal";
+import { DatePickerModal, isSameDay } from "../../src/components/DatePickerModal";
 import { DigitalWalletCard } from "../../src/components/DigitalWalletCard";
-import { TransactionItem } from "../../src/components/TransactionItem";
+import {
+  parseCategories,
+  TransactionItem,
+} from "../../src/components/TransactionItem";
 import { getAllPockets, getTotalBalance } from "../../src/db/pockets";
 import {
   deleteTransaction,
@@ -28,6 +32,7 @@ import { Pocket, Transaction } from "../../src/types/models";
 import {
   calculateMonthlySafeLimit,
   formatDateShort,
+  formatFilterDateLabel,
   formatRupiah,
   formatTime,
   getDateGroupLabel,
@@ -44,33 +49,41 @@ const TYPE_OPTIONS: { key: FilterType; label: string }[] = [
 ];
 
 export default function MutasiScreen() {
+  const insets = useSafeAreaInsets();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [pockets, setPockets] = useState<Pocket[]>([]);
   const [totalBalance, setTotalBalance] = useState(0);
   const [monthlyIncome, setMonthlyIncome] = useState(0);
   const [monthlyExpense, setMonthlyExpense] = useState(0);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [txToDelete, setTxToDelete] = useState<Transaction | null>(null);
 
   const [filterType, setFilterType] = useState<FilterType>("all");
   const [filterPocketId, setFilterPocketId] = useState<number | null>(null);
+  const [filterDate, setFilterDate] = useState<Date | null>(null);
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<"type" | "pocket" | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
 
   const loadData = useCallback(async () => {
-    const [txList, pocketList, balance, cashflow] = await Promise.all([
-      getAllTransactions(),
-      getAllPockets(),
-      getTotalBalance(),
-      getMonthlyCashflow(),
-    ]);
-    setTransactions(txList);
-    setPockets(pocketList);
-    setTotalBalance(balance);
-    setMonthlyIncome(cashflow.income);
-    setMonthlyExpense(cashflow.expense);
+    try {
+      const [txList, pocketList, balance, cashflow] = await Promise.all([
+        getAllTransactions(),
+        getAllPockets(),
+        getTotalBalance(),
+        getMonthlyCashflow(),
+      ]);
+      setTransactions(txList);
+      setPockets(pocketList);
+      setTotalBalance(balance);
+      setMonthlyIncome(cashflow.income);
+      setMonthlyExpense(cashflow.expense);
+    } finally {
+      setHasLoaded(true);
+    }
   }, []);
 
   useFocusEffect(
@@ -90,7 +103,12 @@ export default function MutasiScreen() {
       if (filterType === "income" && tx.type !== "income") return false;
       if (filterType === "expense" && tx.type !== "expense") return false;
       if (filterType === "transfer" && tx.type !== "transfer") return false;
-      if (filterType === "piutang" && tx.category !== "Piutang") return false;
+      if (
+        filterType === "piutang" &&
+        !parseCategories(tx.category).includes("Piutang")
+      ) {
+        return false;
+      }
 
       if (
         filterPocketId !== null &&
@@ -98,6 +116,13 @@ export default function MutasiScreen() {
         tx.target_pocket_id !== filterPocketId
       ) {
         return false;
+      }
+
+      if (filterDate !== null) {
+        const txDate = new Date(tx.transaction_date);
+        if (Number.isNaN(txDate.getTime()) || !isSameDay(txDate, filterDate)) {
+          return false;
+        }
       }
 
       if (searchQuery.trim()) {
@@ -108,7 +133,7 @@ export default function MutasiScreen() {
       }
       return true;
     });
-  }, [transactions, filterType, filterPocketId, searchQuery]);
+  }, [transactions, filterType, filterPocketId, filterDate, searchQuery]);
 
   const groupedSections = useMemo(() => {
     const map = new Map<string, Transaction[]>();
@@ -159,19 +184,34 @@ export default function MutasiScreen() {
 
   const isTypeActive = filterType !== "all";
   const isPocketActive = filterPocketId !== null;
+  const isDateActive = filterDate !== null;
+  const hasActiveFilter =
+    isTypeActive || isPocketActive || isDateActive || searchQuery.trim().length > 0;
   const activeTypeLabel =
     TYPE_OPTIONS.find((opt) => opt.key === filterType)?.label ?? "Semua Jenis";
   const activePocketLabel =
     filterPocketId === null
       ? "Semua Kantong"
       : pockets.find((p) => p.id === filterPocketId)?.name ?? "Semua Kantong";
+  const activeDateLabel = formatFilterDateLabel(filterDate);
+
+  function resetAllFilters() {
+    setFilterType("all");
+    setFilterPocketId(null);
+    setFilterDate(null);
+    setSearchQuery("");
+  }
 
   return (
-    <SafeAreaView
-      edges={["top"]}
-      style={{ flex: 1, backgroundColor: Colors.bgCanvas }}
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: Colors.bgCanvas,
+        paddingTop: insets.top,
+      }}
     >
       <ScrollView
+        contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -240,7 +280,7 @@ export default function MutasiScreen() {
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="Cari catatan atau kategori..."
+              placeholder="Cari transaksi atau kategori"
               placeholderTextColor={Colors.textMuted}
               style={{
                 flex: 1,
@@ -426,7 +466,7 @@ export default function MutasiScreen() {
         <View
           style={{
             flexDirection: "row",
-            gap: 10,
+            gap: 8,
           }}
         >
           {/* Dropdown Kiri: Jenis Transaksi */}
@@ -436,70 +476,122 @@ export default function MutasiScreen() {
               flex: 1,
               height: 40,
               borderRadius: 12,
-              paddingHorizontal: 12,
+              paddingHorizontal: 8,
               backgroundColor: "#FFFFFF",
               borderWidth: 1,
               borderColor: isTypeActive ? "#0F172A" : "#E2E8F0",
               flexDirection: "row",
               alignItems: "center",
-              justifyContent: "space-between",
-              gap: 6,
+              justifyContent: "center",
+              gap: 4,
             }}
           >
             <Text
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
               style={{
-                flex: 1,
+                flexShrink: 1,
+                textAlign: "center",
+                includeFontPadding: false,
                 fontFamily: isTypeActive ? Fonts.semiBold : Fonts.medium,
-                fontSize: 13,
+                fontSize: 12,
                 color: isTypeActive ? "#0F172A" : Colors.textSecondary,
               }}
             >
               {activeTypeLabel}
             </Text>
             <ChevronDown
-              size={16}
+              size={14}
+              strokeWidth={2}
               color={isTypeActive ? "#0F172A" : Colors.textSecondary}
+              style={{ marginTop: 1 }}
             />
           </Pressable>
 
-          {/* Dropdown Kanan: Kantong */}
+          {/* Dropdown Tengah: Kantong */}
           <Pressable
             onPress={() => setOpenDropdown("pocket")}
             style={{
               flex: 1,
               height: 40,
               borderRadius: 12,
-              paddingHorizontal: 12,
+              paddingHorizontal: 8,
               backgroundColor: "#FFFFFF",
               borderWidth: 1,
               borderColor: isPocketActive ? "#0F172A" : "#E2E8F0",
               flexDirection: "row",
               alignItems: "center",
-              justifyContent: "space-between",
-              gap: 6,
+              justifyContent: "center",
+              gap: 4,
             }}
           >
             <Text
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
               style={{
-                flex: 1,
+                flexShrink: 1,
+                textAlign: "center",
+                includeFontPadding: false,
                 fontFamily: isPocketActive ? Fonts.semiBold : Fonts.medium,
-                fontSize: 13,
+                fontSize: 12,
                 color: isPocketActive ? "#0F172A" : Colors.textSecondary,
               }}
             >
               {activePocketLabel}
             </Text>
             <ChevronDown
-              size={16}
+              size={14}
+              strokeWidth={2}
               color={isPocketActive ? "#0F172A" : Colors.textSecondary}
+              style={{ marginTop: 1 }}
+            />
+          </Pressable>
+
+          {/* Dropdown Kanan: Tanggal */}
+          <Pressable
+            onPress={() => setDatePickerVisible(true)}
+            style={{
+              flex: 1,
+              height: 40,
+              borderRadius: 12,
+              paddingHorizontal: 8,
+              backgroundColor: "#FFFFFF",
+              borderWidth: 1,
+              borderColor: isDateActive ? "#0F172A" : "#E2E8F0",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 4,
+            }}
+          >
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={{
+                flexShrink: 1,
+                textAlign: "center",
+                includeFontPadding: false,
+                fontFamily: isDateActive ? Fonts.semiBold : Fonts.medium,
+                fontSize: 12,
+                color: isDateActive ? "#0F172A" : Colors.textSecondary,
+              }}
+            >
+              {activeDateLabel}
+            </Text>
+            <ChevronDown
+              size={14}
+              strokeWidth={2}
+              color={isDateActive ? "#0F172A" : Colors.textSecondary}
+              style={{ marginTop: 1 }}
             />
           </Pressable>
         </View>
 
         {/* Grouped Transaction List */}
-        {groupedSections.length === 0 ? (
+        {!hasLoaded ? null : groupedSections.length === 0 ? (
           <View
             style={{
               backgroundColor: Colors.bgSurface,
@@ -508,17 +600,57 @@ export default function MutasiScreen() {
               borderRadius: 16,
               padding: 24,
               alignItems: "center",
+              gap: 10,
             }}
           >
             <Text
               style={{
-                fontFamily: Fonts.regular,
-                fontSize: 13,
-                color: Colors.textSecondary,
+                fontFamily: Fonts.semiBold,
+                fontSize: 14,
+                color: Colors.textPrimary,
+                textAlign: "center",
               }}
             >
-              Tidak ada riwayat yang sesuai filter.
+              {hasActiveFilter
+                ? "Tidak ada transaksi yang sesuai filter"
+                : "Belum ada riwayat transaksi"}
             </Text>
+            <Text
+              style={{
+                fontFamily: Fonts.regular,
+                fontSize: 12.5,
+                color: Colors.textSecondary,
+                textAlign: "center",
+              }}
+            >
+              {hasActiveFilter
+                ? filterDate !== null
+                  ? `Tidak ada transaksi pada ${activeDateLabel} dengan filter saat ini.`
+                  : "Coba ubah jenis, kantong, tanggal, atau kata kunci pencarian."
+                : "Transaksi masuk, keluar, dan transfer akan muncul di sini."}
+            </Text>
+            {hasActiveFilter && (
+              <Pressable
+                onPress={resetAllFilters}
+                style={{
+                  marginTop: 2,
+                  paddingHorizontal: 14,
+                  paddingVertical: 8,
+                  borderRadius: 10,
+                  backgroundColor: Colors.accentSoft,
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: Fonts.semiBold,
+                    fontSize: 12.5,
+                    color: Colors.accent,
+                  }}
+                >
+                  Reset Filter
+                </Text>
+              </Pressable>
+            )}
           </View>
         ) : (
           groupedSections.map(([dateLabel, items]) => (
@@ -742,9 +874,55 @@ export default function MutasiScreen() {
               </Text>
 
               <View style={{ gap: 6 }}>
-                <Text style={{ fontFamily: Fonts.regular, fontSize: 13, color: Colors.textSecondary }}>
-                  Kategori: <Text style={{ fontFamily: Fonts.semiBold, color: Colors.textPrimary }}>{selectedTx.category}</Text>
-                </Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "flex-start",
+                    gap: 6,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontFamily: Fonts.regular,
+                      fontSize: 13,
+                      color: Colors.textSecondary,
+                      lineHeight: 24,
+                    }}
+                  >
+                    Kategori:
+                  </Text>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      flexWrap: "wrap",
+                      gap: 6,
+                      flex: 1,
+                    }}
+                  >
+                    {parseCategories(selectedTx.category).map((cat, idx) => (
+                      <View
+                        key={`${cat}-${idx}`}
+                        style={{
+                          backgroundColor: Colors.bgMuted,
+                          paddingHorizontal: 8,
+                          paddingVertical: 3,
+                          borderRadius: 8,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontFamily: Fonts.semiBold,
+                            fontSize: 12,
+                            color: Colors.textPrimary,
+                          }}
+                        >
+                          {cat}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
                 <Text style={{ fontFamily: Fonts.regular, fontSize: 13, color: Colors.textSecondary }}>
                   Kantong: <Text style={{ fontFamily: Fonts.semiBold, color: Colors.textPrimary }}>
                     {selectedTx.type === "transfer"
@@ -805,6 +983,15 @@ export default function MutasiScreen() {
         </View>
       </Modal>
 
+      <DatePickerModal
+        visible={datePickerVisible}
+        selectedDate={filterDate}
+        onSelect={(date) => setFilterDate(date)}
+        onReset={() => setFilterDate(null)}
+        onClose={() => setDatePickerVisible(false)}
+        title="Filter Tanggal"
+      />
+
       <ConfirmModal
         visible={txToDelete !== null}
         title="Hapus Transaksi?"
@@ -815,7 +1002,7 @@ export default function MutasiScreen() {
         onConfirm={confirmDeleteTx}
         onCancel={() => setTxToDelete(null)}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

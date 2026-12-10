@@ -78,6 +78,23 @@ export function formatRelativeTime(iso: string): string {
   return time ? `${group}, ${time}` : group;
 }
 
+export function formatFilterDateLabel(date: Date | null): string {
+  if (!date) return "Semua Tanggal";
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  if (target.getTime() === today.getTime()) return "Hari Ini";
+  if (target.getTime() === yesterday.getTime()) return "Kemarin";
+
+  const day = String(target.getDate()).padStart(2, "0");
+  const month = MONTHS_SHORT[target.getMonth()];
+  const year = target.getFullYear();
+  return `${day} ${month} ${year}`;
+}
+
 export function getRemainingDaysInMonth(): number {
   const now = new Date();
   const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();

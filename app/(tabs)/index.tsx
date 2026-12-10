@@ -1,7 +1,7 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Dimensions, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ArrowLeftRight,
   ArrowUpRight,
@@ -19,6 +19,7 @@ import { PocketAvatar } from "../../src/components/PocketAvatar";
 import { TambahKantongSheet } from "../../src/components/TambahKantongSheet";
 import { TransactionItem } from "../../src/components/TransactionItem";
 import { POCKET_TYPE_LABELS } from "../../src/constants/providers";
+import { getCategories } from "../../src/db/categories";
 import { getAllPockets, getTotalBalance } from "../../src/db/pockets";
 import { getActiveReceivablesSummary } from "../../src/db/receivables";
 import { getRecentTransactions } from "../../src/db/transactions";
@@ -38,6 +39,7 @@ const POCKET_CARD_WIDTH = (SCREEN_WIDTH - 32 - POCKET_CARD_GAP * 2) / 3;
 
 export default function BerandaScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [userName, setUserNameState] = useState("Fauzan");
   const [hideBalance, setHideBalanceState] = useState(false);
   const [totalBalance, setTotalBalance] = useState(0);
@@ -48,25 +50,40 @@ export default function BerandaScreen() {
 
   const [catatVisible, setCatatVisible] = useState(false);
   const [catatMode, setCatatMode] = useState<TransactionType>("expense");
+  const [catatSession, setCatatSession] = useState(0);
   const [tambahKantongVisible, setTambahKantongVisible] = useState(false);
   const [pinjamkanVisible, setPinjamkanVisible] = useState(false);
 
+  const [hasLaidOut, setHasLaidOut] = useState(false);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+
+  useEffect(() => {
+    if (hasLaidOut && hasLoadedOnce) {
+      hideSplashOnReady();
+    }
+  }, [hasLaidOut, hasLoadedOnce]);
+
   const loadData = useCallback(async () => {
-    const [name, hidden, bal, recSummary, pocketList, txList] =
-      await Promise.all([
-        getUserName(),
-        getHideBalance(),
-        getTotalBalance(),
-        getActiveReceivablesSummary(),
-        getAllPockets(),
-        getRecentTransactions(5),
-      ]);
-    setUserNameState(name);
-    setHideBalanceState(hidden);
-    setTotalBalance(bal);
-    setTotalPiutang(recSummary.totalOutstanding);
-    setPockets(pocketList);
-    setRecentTx(txList);
+    try {
+      const [name, hidden, bal, recSummary, pocketList, txList] =
+        await Promise.all([
+          getUserName(),
+          getHideBalance(),
+          getTotalBalance(),
+          getActiveReceivablesSummary(),
+          getAllPockets(),
+          getRecentTransactions(5),
+          getCategories(),
+        ]);
+      setUserNameState(name);
+      setHideBalanceState(hidden);
+      setTotalBalance(bal);
+      setTotalPiutang(recSummary.totalOutstanding);
+      setPockets(pocketList);
+      setRecentTx(txList);
+    } finally {
+      setHasLoadedOnce(true);
+    }
   }, []);
 
   useFocusEffect(
@@ -74,6 +91,12 @@ export default function BerandaScreen() {
       loadData();
     }, [loadData])
   );
+
+  function handleRootLayout() {
+    if (!hasLaidOut) {
+      setHasLaidOut(true);
+    }
+  }
 
   async function onRefresh() {
     setRefreshing(true);
@@ -89,16 +112,21 @@ export default function BerandaScreen() {
 
   function openCatat(mode: TransactionType) {
     setCatatMode(mode);
+    setCatatSession((prev) => prev + 1);
     setCatatVisible(true);
   }
 
   return (
-    <SafeAreaView
-      edges={["top"]}
-      onLayout={hideSplashOnReady}
-      style={{ flex: 1, backgroundColor: Colors.bgCanvas }}
+    <View
+      onLayout={handleRootLayout}
+      style={{
+        flex: 1,
+        backgroundColor: Colors.bgCanvas,
+        paddingTop: insets.top,
+      }}
     >
       <ScrollView
+        contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -480,6 +508,7 @@ export default function BerandaScreen() {
       <CatatSheet
         visible={catatVisible}
         initialMode={catatMode}
+        sessionKey={catatSession}
         onClose={() => setCatatVisible(false)}
         onSaved={loadData}
       />
@@ -495,7 +524,7 @@ export default function BerandaScreen() {
         onClose={() => setPinjamkanVisible(false)}
         onSaved={loadData}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

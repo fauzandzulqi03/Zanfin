@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -18,14 +18,12 @@ import {
   Calendar,
   Camera,
   Check,
-  ChevronLeft,
-  ChevronRight,
   CircleEllipsis,
   Trash2,
   X,
 } from "lucide-react-native";
-import { getCategories } from "../db/categories";
-import { getAllPockets } from "../db/pockets";
+import { getCachedCategories, getCategories } from "../db/categories";
+import { getAllPockets, getCachedPockets } from "../db/pockets";
 import { createTransaction } from "../db/transactions";
 import { Colors, Fonts } from "../theme/tokens";
 import { Category, Pocket, TransactionType } from "../types/models";
@@ -36,11 +34,13 @@ import {
   parseNumericInput,
 } from "../utils/format";
 import { ConfirmModal, ConfirmModalVariant } from "./ConfirmModal";
+import { DatePickerModal, isSameDay } from "./DatePickerModal";
 import { getCategoryIcon } from "./TransactionItem";
 
 interface CatatSheetProps {
   visible: boolean;
   initialMode?: TransactionType;
+  sessionKey?: number;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -59,302 +59,31 @@ const INCOME_PRESETS = [
   { label: "200rb", value: 200000 },
 ];
 
-const MONTHS_FULL = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-];
-
-const DAYS_SHORT = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-
-function isSameDay(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
+function sortCategories(cats: Category[]): Category[] {
+  return [...cats].sort((a, b) => {
+    const aIsLainnya = a.name.trim().toLowerCase() === "lainnya";
+    const bIsLainnya = b.name.trim().toLowerCase() === "lainnya";
+    if (aIsLainnya === bIsLainnya) return 0;
+    return aIsLainnya ? 1 : -1;
+  });
 }
 
-interface DatePickerModalProps {
-  visible: boolean;
-  selectedDate: Date;
-  onSelect: (date: Date) => void;
-  onClose: () => void;
-}
-
-function DatePickerModal({
-  visible,
-  selectedDate,
-  onSelect,
-  onClose,
-}: DatePickerModalProps) {
-  const [viewYear, setViewYear] = useState(selectedDate.getFullYear());
-  const [viewMonth, setViewMonth] = useState(selectedDate.getMonth());
-
-  useEffect(() => {
-    if (visible) {
-      setViewYear(selectedDate.getFullYear());
-      setViewMonth(selectedDate.getMonth());
-    }
-  }, [visible, selectedDate]);
-
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const isCurrentMonth =
-    viewYear === today.getFullYear() && viewMonth === today.getMonth();
-
-  const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
-  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-
-  const cells: (number | null)[] = [];
-  for (let i = 0; i < firstWeekday; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-  while (cells.length % 7 !== 0) cells.push(null);
-
-  const weeks: (number | null)[][] = [];
-  for (let i = 0; i < cells.length; i += 7) {
-    weeks.push(cells.slice(i, i + 7));
-  }
-
-  function handlePrevMonth() {
-    if (viewMonth === 0) {
-      setViewMonth(11);
-      setViewYear((y) => y - 1);
-    } else {
-      setViewMonth((m) => m - 1);
-    }
-  }
-
-  function handleNextMonth() {
-    if (isCurrentMonth) return;
-    if (viewMonth === 11) {
-      setViewMonth(0);
-      setViewYear((y) => y + 1);
-    } else {
-      setViewMonth((m) => m + 1);
-    }
-  }
-
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      statusBarTranslucent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: Colors.scrim,
-          justifyContent: "center",
-          alignItems: "center",
-          paddingHorizontal: 20,
-        }}
-      >
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View
-          style={{
-            width: "100%",
-            maxWidth: 360,
-            backgroundColor: Colors.bgSurface,
-            borderRadius: 24,
-            padding: 20,
-            gap: 14,
-          }}
-        >
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: Fonts.bold,
-                fontSize: 16,
-                color: Colors.textPrimary,
-              }}
-            >
-              Pilih Tanggal
-            </Text>
-            <Pressable
-              onPress={onClose}
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 15,
-                backgroundColor: Colors.bgMuted,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <X size={16} color={Colors.textSecondary} />
-            </Pressable>
-          </View>
-
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <Pressable
-              onPress={handlePrevMonth}
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                backgroundColor: Colors.bgCanvas,
-                borderWidth: 1,
-                borderColor: Colors.borderDefault,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <ChevronLeft size={18} color={Colors.textPrimary} />
-            </Pressable>
-
-            <Text
-              style={{
-                fontFamily: Fonts.bold,
-                fontSize: 14,
-                color: Colors.textPrimary,
-              }}
-            >
-              {MONTHS_FULL[viewMonth]} {viewYear}
-            </Text>
-
-            <Pressable
-              onPress={handleNextMonth}
-              disabled={isCurrentMonth}
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                backgroundColor: Colors.bgCanvas,
-                borderWidth: 1,
-                borderColor: Colors.borderDefault,
-                alignItems: "center",
-                justifyContent: "center",
-                opacity: isCurrentMonth ? 0.35 : 1,
-              }}
-            >
-              <ChevronRight size={18} color={Colors.textPrimary} />
-            </Pressable>
-          </View>
-
-          <View style={{ flexDirection: "row" }}>
-            {DAYS_SHORT.map((dayName) => (
-              <View
-                key={dayName}
-                style={{ flex: 1, alignItems: "center", paddingVertical: 4 }}
-              >
-                <Text
-                  style={{
-                    fontFamily: Fonts.semiBold,
-                    fontSize: 11,
-                    color: Colors.textMuted,
-                  }}
-                >
-                  {dayName}
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          <View style={{ gap: 4 }}>
-            {weeks.map((week, wIdx) => (
-              <View key={wIdx} style={{ flexDirection: "row" }}>
-                {week.map((day, dIdx) => {
-                  if (day === null) {
-                    return <View key={dIdx} style={{ flex: 1, height: 38 }} />;
-                  }
-                  const cellDate = new Date(viewYear, viewMonth, day);
-                  const isFuture = cellDate.getTime() > today.getTime();
-                  const isSelected = isSameDay(cellDate, selectedDate);
-                  const isToday = isSameDay(cellDate, today);
-
-                  return (
-                    <Pressable
-                      key={dIdx}
-                      disabled={isFuture}
-                      onPress={() => {
-                        onSelect(cellDate);
-                        onClose();
-                      }}
-                      style={{
-                        flex: 1,
-                        height: 38,
-                        borderRadius: 10,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        backgroundColor: isSelected
-                          ? Colors.primary
-                          : isToday
-                          ? Colors.accentSoft
-                          : "transparent",
-                        opacity: isFuture ? 0.3 : 1,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontFamily:
-                            isSelected || isToday ? Fonts.bold : Fonts.medium,
-                          fontSize: 13,
-                          color: isSelected
-                            ? "#FFFFFF"
-                            : isToday
-                            ? Colors.accent
-                            : Colors.textPrimary,
-                        }}
-                      >
-                        {day}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
+function getInitialCategoriesByType(): Record<"income" | "expense", Category[]> {
+  return {
+    expense: sortCategories(getCachedCategories("expense")),
+    income: sortCategories(getCachedCategories("income")),
+  };
 }
 
 export function CatatSheet({
   visible,
   initialMode = "expense",
+  sessionKey,
   onClose,
   onSaved,
 }: CatatSheetProps) {
-  const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState<TransactionType>(initialMode);
-  const [amount, setAmount] = useState<number>(0);
-  const [pockets, setPockets] = useState<Pocket[]>([]);
-  const [selectedPocketId, setSelectedPocketId] = useState<number | null>(null);
-  const [targetPocketId, setTargetPocketId] = useState<number | null>(null);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>("Makan");
-  const [customCategory, setCustomCategory] = useState("");
-  const [note, setNote] = useState("");
-  const [dateMode, setDateMode] = useState<"today" | "yesterday" | "custom">("today");
-  const [customDate, setCustomDate] = useState<Date>(() => new Date());
-  const [datePickerVisible, setDatePickerVisible] = useState(false);
-  const [receiptUri, setReceiptUri] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [prevVisible, setPrevVisible] = useState(false);
+  const [internalSession, setInternalSession] = useState(0);
   const [alertModal, setAlertModal] = useState<{
     visible: boolean;
     title: string;
@@ -367,6 +96,18 @@ export function CatatSheet({
     variant: "primary",
   });
 
+  if (visible && !prevVisible) {
+    setPrevVisible(true);
+    setInternalSession((prev) => prev + 1);
+  } else if (!visible && prevVisible) {
+    setPrevVisible(false);
+  }
+
+  useEffect(() => {
+    getAllPockets();
+    getCategories();
+  }, []);
+
   function showAlert(
     title: string,
     message: string,
@@ -375,52 +116,178 @@ export function CatatSheet({
     setAlertModal({ visible: true, title, message, variant });
   }
 
-  useEffect(() => {
-    if (visible) {
-      setMode(initialMode);
-      setAmount(0);
-      setCustomCategory("");
-      setNote("");
-      setDateMode("today");
-      setCustomDate(new Date());
-      setDatePickerVisible(false);
-      setReceiptUri(null);
-      loadInitialData(initialMode);
-    }
-  }, [visible, initialMode]);
+  const effectiveSession = sessionKey ?? internalSession;
+  const shouldRenderForm = visible || internalSession > 0 || (sessionKey ?? 0) > 0;
+
+  return (
+    <>
+      <Modal
+        visible={visible}
+        transparent
+        statusBarTranslucent
+        animationType="slide"
+        onRequestClose={onClose}
+      >
+        {shouldRenderForm ? (
+          <CatatSheetForm
+            key={`${initialMode}-${effectiveSession}`}
+            initialMode={initialMode}
+            onClose={onClose}
+            onSaved={onSaved}
+            showAlert={showAlert}
+          />
+        ) : null}
+      </Modal>
+      <ConfirmModal
+        visible={alertModal.visible}
+        title={alertModal.title}
+        message={alertModal.message}
+        variant={alertModal.variant}
+        confirmText="OK"
+        onConfirm={() => setAlertModal((prev) => ({ ...prev, visible: false }))}
+      />
+    </>
+  );
+}
+
+interface CatatSheetFormProps {
+  initialMode: TransactionType;
+  onClose: () => void;
+  onSaved: () => void;
+  showAlert: (
+    title: string,
+    message: string,
+    variant?: ConfirmModalVariant
+  ) => void;
+}
+
+function CatatSheetForm({
+  initialMode,
+  onClose,
+  onSaved,
+  showAlert,
+}: CatatSheetFormProps) {
+  const insets = useSafeAreaInsets();
+  const [mode, setMode] = useState<TransactionType>(initialMode);
+  const [amount, setAmount] = useState<number>(0);
+  const [pockets, setPockets] = useState<Pocket[]>(() => getCachedPockets());
+  const [selectedPocketId, setSelectedPocketId] = useState<number | null>(() => {
+    const cached = getCachedPockets();
+    return cached.length > 0 ? cached[0].id : null;
+  });
+  const [targetPocketId, setTargetPocketId] = useState<number | null>(() => {
+    const cached = getCachedPockets();
+    return cached.length > 1
+      ? cached[1].id
+      : cached.length > 0
+        ? cached[0].id
+        : null;
+  });
+  const [categoriesByType, setCategoriesByType] = useState<
+    Record<"income" | "expense", Category[]>
+  >(getInitialCategoriesByType);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(() => {
+    if (initialMode === "transfer") return [];
+    const list = sortCategories(getCachedCategories(initialMode));
+    return list.length > 0 ? [list[0].name] : [];
+  });
+  const [customCategory, setCustomCategory] = useState("");
+  const [note, setNote] = useState("");
+  const [dateMode, setDateMode] = useState<"today" | "yesterday" | "custom">("today");
+  const [customDate, setCustomDate] = useState<Date>(() => new Date());
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
+  const [receiptUri, setReceiptUri] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const modeRef = useRef<TransactionType>(initialMode);
+  const hasUserInteractedCategoryRef = useRef(false);
 
   useEffect(() => {
-    if (visible && mode !== "transfer") {
-      loadCategoriesForMode(mode);
-    }
-  }, [mode, visible]);
+    let active = true;
+    async function refreshData() {
+      const [allPockets, expenseCats, incomeCats] = await Promise.all([
+        getAllPockets(),
+        getCategories("expense"),
+        getCategories("income"),
+      ]);
+      if (!active) return;
 
-  async function loadInitialData(activeMode: TransactionType) {
-    const allPockets = await getAllPockets();
-    setPockets(allPockets);
-    if (allPockets.length > 0) {
-      setSelectedPocketId(allPockets[0].id);
-      setTargetPocketId(allPockets.length > 1 ? allPockets[1].id : allPockets[0].id);
-    }
-    if (activeMode !== "transfer") {
-      await loadCategoriesForMode(activeMode);
-    }
-  }
+      setPockets(allPockets);
+      if (allPockets.length > 0) {
+        setSelectedPocketId((prev) =>
+          prev && allPockets.some((p) => p.id === prev)
+            ? prev
+            : allPockets[0].id
+        );
+        setTargetPocketId((prev) => {
+          if (prev && allPockets.some((p) => p.id === prev)) return prev;
+          return allPockets.length > 1 ? allPockets[1].id : allPockets[0].id;
+        });
+      }
 
-  async function loadCategoriesForMode(txMode: "income" | "expense") {
-    const cats = await getCategories(txMode);
-    const sortedCats = [...cats].sort((a, b) => {
-      const aIsLainnya = a.name.trim().toLowerCase() === "lainnya";
-      const bIsLainnya = b.name.trim().toLowerCase() === "lainnya";
-      if (aIsLainnya === bIsLainnya) return 0;
-      return aIsLainnya ? 1 : -1;
-    });
-    setCategories(sortedCats);
+      const nextByType = {
+        expense: sortCategories(expenseCats),
+        income: sortCategories(incomeCats),
+      };
+      setCategoriesByType(nextByType);
+
+      const currentMode = modeRef.current;
+      if (currentMode !== "transfer") {
+        const activeList = nextByType[currentMode];
+        const validNames = new Set(activeList.map((c) => c.name));
+        setSelectedCategories((prev) => {
+          const filtered = prev.filter((name) => validNames.has(name));
+          if (
+            !hasUserInteractedCategoryRef.current &&
+            filtered.length === 0 &&
+            activeList.length > 0
+          ) {
+            return [activeList[0].name];
+          }
+          if (
+            filtered.length === prev.length &&
+            filtered.every((name, idx) => name === prev[idx])
+          ) {
+            return prev;
+          }
+          return filtered;
+        });
+      }
+    }
+    refreshData();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function handleModeChange(nextMode: TransactionType) {
+    if (nextMode === mode) return;
+    modeRef.current = nextMode;
+    hasUserInteractedCategoryRef.current = false;
+    setMode(nextMode);
     setCustomCategory("");
-    if (sortedCats.length > 0) {
-      setSelectedCategory(sortedCats[0].name);
+    if (nextMode === "transfer") {
+      setSelectedCategories([]);
+    } else {
+      const nextCats = categoriesByType[nextMode];
+      setSelectedCategories(nextCats.length > 0 ? [nextCats[0].name] : []);
     }
   }
+
+  function toggleCategory(categoryName: string) {
+    hasUserInteractedCategoryRef.current = true;
+    setSelectedCategories((prev) =>
+      prev.includes(categoryName)
+        ? prev.filter((item) => item !== categoryName)
+        : [...prev, categoryName]
+    );
+  }
+
+  const categories = mode === "transfer" ? [] : categoriesByType[mode];
+
+  const hasLainnyaSelected = selectedCategories.some(
+    (c) => c.trim().toLowerCase() === "lainnya"
+  );
 
   async function handlePickReceipt() {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -457,6 +324,12 @@ export function CatatSheet({
         );
         return;
       }
+    } else if (selectedCategories.length === 0) {
+      showAlert(
+        "Kategori Belum Dipilih",
+        "Pilih minimal 1 kategori transaksi terlebih dahulu."
+      );
+      return;
     }
 
     setSaving(true);
@@ -475,13 +348,18 @@ export function CatatSheet({
           now.getSeconds()
         );
       }
-      const resolvedCategory =
-        mode === "transfer"
-          ? "Transfer"
-          : selectedCategory.trim().toLowerCase() === "lainnya" &&
-              customCategory.trim()
-            ? customCategory.trim()
-            : selectedCategory;
+      let resolvedCategory = "Transfer";
+      if (mode !== "transfer") {
+        const customTrimmed = customCategory.trim();
+        const resolvedList = selectedCategories
+          .map((cat) =>
+            cat.trim().toLowerCase() === "lainnya" && customTrimmed
+              ? customTrimmed
+              : cat.trim()
+          )
+          .filter(Boolean);
+        resolvedCategory = Array.from(new Set(resolvedList)).join(", ");
+      }
       await createTransaction({
         type: mode,
         amount,
@@ -507,13 +385,6 @@ export function CatatSheet({
 
   return (
     <>
-      <Modal
-      visible={visible}
-      transparent
-      statusBarTranslucent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1, justifyContent: "flex-end", backgroundColor: Colors.scrim }}
@@ -609,7 +480,7 @@ export function CatatSheet({
                 return (
                   <Pressable
                     key={tab.key}
-                    onPress={() => setMode(tab.key)}
+                    onPress={() => handleModeChange(tab.key)}
                     style={{
                       flex: 1,
                       height: 38,
@@ -872,18 +743,40 @@ export function CatatSheet({
             {/* Kategori (Income & Expense) */}
             {mode !== "transfer" && (
               <View style={{ marginTop: 16, gap: 8 }}>
-                <Text
+                <View
                   style={{
-                    fontFamily: Fonts.bold,
-                    fontSize: 13,
-                    color: Colors.textPrimary,
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "center",
                   }}
                 >
-                  Kategori
-                </Text>
+                  <Text
+                    style={{
+                      fontFamily: Fonts.bold,
+                      fontSize: 13,
+                      color: Colors.textPrimary,
+                    }}
+                  >
+                    Kategori
+                  </Text>
+                  <Text
+                    style={{
+                      fontFamily: Fonts.medium,
+                      fontSize: 12,
+                      color:
+                        selectedCategories.length > 0
+                          ? Colors.accent
+                          : Colors.expense,
+                    }}
+                  >
+                    {selectedCategories.length > 0
+                      ? `${selectedCategories.length} dipilih`
+                      : "Pilih minimal 1"}
+                  </Text>
+                </View>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                   {categories.map((cat) => {
-                    const selected = cat.name === selectedCategory;
+                    const selected = selectedCategories.includes(cat.name);
                     const isLainnya = cat.name.trim().toLowerCase() === "lainnya";
                     const IconComp = isLainnya
                       ? CircleEllipsis
@@ -891,7 +784,7 @@ export function CatatSheet({
                     return (
                       <Pressable
                         key={cat.id}
-                        onPress={() => setSelectedCategory(cat.name)}
+                        onPress={() => toggleCategory(cat.name)}
                         style={{
                           height: 36,
                           paddingLeft: 12,
@@ -927,7 +820,7 @@ export function CatatSheet({
                     );
                   })}
                 </View>
-                {selectedCategory.trim().toLowerCase() === "lainnya" && (
+                {hasLainnyaSelected && (
                   <TextInput
                     value={customCategory}
                     onChangeText={setCustomCategory}
@@ -1242,15 +1135,6 @@ export function CatatSheet({
         }}
         onClose={() => setDatePickerVisible(false)}
       />
-    </Modal>
-    <ConfirmModal
-      visible={alertModal.visible}
-      title={alertModal.title}
-      message={alertModal.message}
-      variant={alertModal.variant}
-      confirmText="OK"
-      onConfirm={() => setAlertModal((prev) => ({ ...prev, visible: false }))}
-    />
     </>
   );
 }

@@ -1,11 +1,23 @@
 import { LogoKey, Pocket, PocketType } from "../types/models";
 import { getDatabase } from "./client";
 
+let cachedPockets: Pocket[] | null = null;
+
+export function invalidatePocketsCache(): void {
+  cachedPockets = null;
+}
+
+export function getCachedPockets(): Pocket[] {
+  return cachedPockets ?? [];
+}
+
 export async function getAllPockets(): Promise<Pocket[]> {
   const db = await getDatabase();
-  return db.getAllAsync<Pocket>(
+  const rows = await db.getAllAsync<Pocket>(
     "SELECT * FROM pockets ORDER BY id ASC"
   );
+  cachedPockets = rows;
+  return rows;
 }
 
 export async function getTotalBalance(): Promise<number> {
@@ -38,6 +50,7 @@ export async function createPocket(input: CreatePocketInput): Promise<number> {
       now,
     ]
   );
+  invalidatePocketsCache();
   return result.lastInsertRowId;
 }
 
@@ -63,9 +76,11 @@ export async function updatePocket(input: UpdatePocketInput): Promise<void> {
       input.id,
     ]
   );
+  invalidatePocketsCache();
 }
 
 export async function deletePocket(id: number): Promise<void> {
   const db = await getDatabase();
   await db.runAsync("DELETE FROM pockets WHERE id = ?", [id]);
+  invalidatePocketsCache();
 }

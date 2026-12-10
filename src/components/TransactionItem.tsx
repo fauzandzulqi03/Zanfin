@@ -24,12 +24,20 @@ interface TransactionItemProps {
   onPress?: (tx: Transaction) => void;
 }
 
+export function parseCategories(category: string): string[] {
+  return category
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 export function getCategoryIcon(category: string, type: string) {
   if (type === "transfer") return ArrowLeftRight;
-  if (category === "Piutang") {
+  const primaryCategory = parseCategories(category)[0] ?? category;
+  if (primaryCategory === "Piutang") {
     return type === "income" ? ArrowDownLeft : ArrowUpRight;
   }
-  switch (category.toLowerCase()) {
+  switch (primaryCategory.toLowerCase()) {
     case "makan":
       return Utensils;
     case "jajan":
@@ -56,7 +64,9 @@ export function TransactionItem({
   variant = "beranda",
   onPress,
 }: TransactionItemProps) {
-  const isReceivable = transaction.category === "Piutang";
+  const categories = parseCategories(transaction.category);
+  const categoryLabel = categories.join(", ") || transaction.category;
+  const isReceivable = categories.includes("Piutang");
   const isIncome = transaction.type === "income";
   const isTransfer = transaction.type === "transfer";
 
@@ -78,7 +88,7 @@ export function TransactionItem({
     : transaction.pocket_name ?? "Kantong";
   const title = isTransfer
     ? pocketLabel
-    : transaction.note?.trim() || transaction.category;
+    : transaction.note?.trim() || categoryLabel;
   const transferSubtitle = transaction.note?.trim() || "Transfer";
   const IconComp = getCategoryIcon(transaction.category, transaction.type);
 

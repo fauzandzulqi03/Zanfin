@@ -1,32 +1,39 @@
-import React, { useEffect, useState } from "react";
-import { Redirect } from "expo-router";
+import React, { useEffect, useRef } from "react";
+import { View } from "react-native";
+import { useRouter } from "expo-router";
+import { Colors } from "../src/theme/tokens";
 import { isOnboardingDone } from "../src/utils/preferences";
+import { getInitialOnboardingDone } from "../src/utils/splash";
 
 export default function IndexGate() {
-  const [target, setTarget] = useState<"/(tabs)" | "/onboarding" | null>(null);
+  const router = useRouter();
+  const hasNavigatedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
+
+    function navigateOnce(done: boolean) {
+      if (cancelled || hasNavigatedRef.current) return;
+      hasNavigatedRef.current = true;
+      router.replace(done ? "/(tabs)" : "/onboarding");
+    }
+
+    const cached = getInitialOnboardingDone();
+    if (cached !== null) {
+      navigateOnce(cached);
+      return () => {
+        cancelled = true;
+      };
+    }
+
     isOnboardingDone()
-      .then((done) => {
-        if (!cancelled) {
-          setTarget(done ? "/(tabs)" : "/onboarding");
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setTarget("/onboarding");
-        }
-      });
+      .then((done) => navigateOnce(done))
+      .catch(() => navigateOnce(false));
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [router]);
 
-  if (!target) {
-    return null;
-  }
-
-  return <Redirect href={target} />;
+  return <View style={{ flex: 1, backgroundColor: Colors.bgCanvas }} />;
 }

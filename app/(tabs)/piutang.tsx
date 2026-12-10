@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Plus, ReceiptText, X } from "lucide-react-native";
 import { ConfirmModal } from "../../src/components/ConfirmModal";
 import { DigitalWalletCard } from "../../src/components/DigitalWalletCard";
@@ -28,9 +28,11 @@ import { Receivable } from "../../src/types/models";
 import { formatDateShort, formatRupiah } from "../../src/utils/format";
 
 export default function PiutangScreen() {
+  const insets = useSafeAreaInsets();
   const [receivables, setReceivables] = useState<Receivable[]>([]);
   const [totalOutstanding, setTotalOutstanding] = useState(0);
   const [borrowerCount, setBorrowerCount] = useState(0);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState<"unpaid" | "paid">("unpaid");
   const [refreshing, setRefreshing] = useState(false);
 
@@ -41,13 +43,17 @@ export default function PiutangScreen() {
     useState<Receivable | null>(null);
 
   const loadData = useCallback(async () => {
-    const [list, summary] = await Promise.all([
-      getAllReceivables(),
-      getActiveReceivablesSummary(),
-    ]);
-    setReceivables(list);
-    setTotalOutstanding(summary.totalOutstanding);
-    setBorrowerCount(summary.borrowerCount);
+    try {
+      const [list, summary] = await Promise.all([
+        getAllReceivables(),
+        getActiveReceivablesSummary(),
+      ]);
+      setReceivables(list);
+      setTotalOutstanding(summary.totalOutstanding);
+      setBorrowerCount(summary.borrowerCount);
+    } finally {
+      setHasLoaded(true);
+    }
   }, []);
 
   useFocusEffect(
@@ -86,11 +92,15 @@ export default function PiutangScreen() {
   }
 
   return (
-    <SafeAreaView
-      edges={["top"]}
-      style={{ flex: 1, backgroundColor: Colors.bgCanvas }}
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: Colors.bgCanvas,
+        paddingTop: insets.top,
+      }}
     >
       <ScrollView
+        contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -254,7 +264,7 @@ export default function PiutangScreen() {
         </View>
 
         {/* Borrower Cards */}
-        {filteredList.length === 0 ? (
+        {!hasLoaded ? null : filteredList.length === 0 ? (
           <View
             style={{
               backgroundColor: Colors.bgSurface,
@@ -575,7 +585,7 @@ export default function PiutangScreen() {
         onConfirm={handleConfirmDeleteDetail}
         onCancel={() => setDeleteConfirmTarget(null)}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

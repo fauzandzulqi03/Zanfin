@@ -4,7 +4,6 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
   PlusJakartaSans_400Regular,
   PlusJakartaSans_500Medium,
@@ -14,11 +13,20 @@ import {
   useFonts,
 } from "@expo-google-fonts/plus-jakarta-sans";
 import { getDatabase } from "../src/db/client";
+import { Colors } from "../src/theme/tokens";
 import { isOnboardingDone } from "../src/utils/preferences";
+import {
+  registerPreventAutoHide,
+  setInitialOnboardingDone,
+} from "../src/utils/splash";
 
-SplashScreen.preventAutoHideAsync().catch(() => {});
+// Android always uses its native exit animation; duration 0 makes splash removal solid.
+SplashScreen.setOptions({ duration: 0, fade: false });
 
-const SPLASH_BG = "#0F172A";
+const preventAutoHidePromise = SplashScreen.preventAutoHideAsync().catch(
+  () => {}
+);
+registerPreventAutoHide(preventAutoHidePromise);
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -36,8 +44,16 @@ export default function RootLayout() {
 
     async function bootstrap() {
       try {
-        await Promise.all([getDatabase(), isOnboardingDone()]);
+        const [, , done] = await Promise.all([
+          preventAutoHidePromise,
+          getDatabase(),
+          isOnboardingDone(),
+        ]);
+        if (!cancelled) {
+          setInitialOnboardingDone(done);
+        }
       } catch {
+        await preventAutoHidePromise;
         // Proceed to routing even if initialization throws; IndexGate handles fallback.
       } finally {
         if (!cancelled) {
@@ -58,24 +74,24 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: SPLASH_BG }}>
-      <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: SPLASH_BG },
-          }}
-        >
-          <Stack.Screen name="index" options={{ animation: "none" }} />
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="onboarding" />
-          <Stack.Screen
-            name="settings"
-            options={{ animation: "slide_from_right" }}
-          />
-        </Stack>
-      </SafeAreaProvider>
+    <GestureHandlerRootView
+      style={{ flex: 1, backgroundColor: Colors.bgCanvas }}
+    >
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: Colors.bgCanvas },
+        }}
+      >
+        <Stack.Screen name="index" options={{ animation: "none" }} />
+        <Stack.Screen name="(tabs)" options={{ animation: "none" }} />
+        <Stack.Screen name="onboarding" options={{ animation: "none" }} />
+        <Stack.Screen
+          name="settings"
+          options={{ animation: "slide_from_right" }}
+        />
+      </Stack>
     </GestureHandlerRootView>
   );
 }
