@@ -25,7 +25,7 @@ const FULL_BLEED_LOGOS = new Set<LogoKey>([
 const LOGO_TRANSFORMS: Partial<Record<LogoKey, ImageStyle["transform"]>> = {
   bca: [{ scale: 0.96 }, { translateX: -1.5 }],
   bri: [{ scale: 1.15 }],
-  mandiri: [{ scale: 1.6 }, { translateX: 2 }, { translateY: 0 }],
+  mandiri: [{ translateX: 2 }, { translateY: -1 }],
   bjb: [{ scale: 1.45 }, { translateY: -2 }],
   bsi: [{ translateX: 0.5 }],
 };

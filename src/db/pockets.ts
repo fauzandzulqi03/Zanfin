@@ -1,10 +1,21 @@
+import { DeviceEventEmitter, EmitterSubscription } from "react-native";
 import { LogoKey, Pocket, PocketType } from "../types/models";
 import { getDatabase } from "./client";
 
+const POCKETS_CHANGED_EVENT = "zanfin:pockets-changed";
 let cachedPockets: Pocket[] | null = null;
 
 export function invalidatePocketsCache(): void {
   cachedPockets = null;
+}
+
+export function notifyPocketsChanged(): void {
+  invalidatePocketsCache();
+  DeviceEventEmitter.emit(POCKETS_CHANGED_EVENT);
+}
+
+export function subscribePocketsChanged(listener: () => void): EmitterSubscription {
+  return DeviceEventEmitter.addListener(POCKETS_CHANGED_EVENT, listener);
 }
 
 export function getCachedPockets(): Pocket[] {
@@ -50,7 +61,7 @@ export async function createPocket(input: CreatePocketInput): Promise<number> {
       now,
     ]
   );
-  invalidatePocketsCache();
+  notifyPocketsChanged();
   return result.lastInsertRowId;
 }
 
@@ -76,11 +87,11 @@ export async function updatePocket(input: UpdatePocketInput): Promise<void> {
       input.id,
     ]
   );
-  invalidatePocketsCache();
+  notifyPocketsChanged();
 }
 
 export async function deletePocket(id: number): Promise<void> {
   const db = await getDatabase();
   await db.runAsync("DELETE FROM pockets WHERE id = ?", [id]);
-  invalidatePocketsCache();
+  notifyPocketsChanged();
 }

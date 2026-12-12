@@ -50,6 +50,9 @@ export function PinjamkanSheet({
   const [dueDate, setDueDate] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [amountError, setAmountError] = useState<string | null>(null);
+  const [pocketError, setPocketError] = useState<string | null>(null);
   const [alertModal, setAlertModal] = useState<{
     visible: boolean;
     title: string;
@@ -76,6 +79,9 @@ export function PinjamkanSheet({
       setAmount(0);
       setDueDate("");
       setNote("");
+      setNameError(null);
+      setAmountError(null);
+      setPocketError(null);
       getAllPockets().then((list) => {
         setPockets(list);
         if (list.length > 0) setSourcePocketId(list[0].id);
@@ -84,25 +90,30 @@ export function PinjamkanSheet({
   }, [visible]);
 
   async function handleSave() {
-    if (!borrowerName.trim()) {
-      showAlert("Nama Kosong", "Masukkan nama peminjam terlebih dahulu.");
-      return;
-    }
-    if (amount <= 0) {
-      showAlert("Nominal Kosong", "Masukkan nominal yang dipinjamkan.");
-      return;
-    }
-    if (!sourcePocketId) {
-      showAlert("Kantong Belum Dipilih", "Pilih kantong sumber dana.");
+    const nextNameError = !borrowerName.trim()
+      ? "Nama peminjam wajib diisi"
+      : null;
+    const nextAmountError =
+      amount <= 0 ? "Nominal harus lebih dari 0" : null;
+    const nextPocketError = !sourcePocketId
+      ? "Pilih kantong sumber dana"
+      : null;
+
+    setNameError(nextNameError);
+    setAmountError(nextAmountError);
+    setPocketError(nextPocketError);
+
+    if (nextNameError || nextAmountError || nextPocketError || sourcePocketId == null) {
       return;
     }
 
+    const pocketId = sourcePocketId;
     setSaving(true);
     try {
       await createReceivable({
         borrower_name: borrowerName.trim(),
         amount,
-        source_pocket_id: sourcePocketId,
+        source_pocket_id: pocketId,
         due_date: dueDate.trim() || null,
         note: note.trim() || null,
       });
@@ -197,9 +208,9 @@ export function PinjamkanSheet({
             {/* Nominal */}
             <View
               style={{
-                backgroundColor: Colors.bgCanvas,
+                backgroundColor: amountError ? "#FEF2F2" : Colors.bgCanvas,
                 borderWidth: 1,
-                borderColor: Colors.borderDefault,
+                borderColor: amountError ? "#EF4444" : Colors.borderDefault,
                 borderRadius: 18,
                 paddingVertical: 12,
                 paddingHorizontal: 16,
@@ -236,7 +247,11 @@ export function PinjamkanSheet({
                 <TextInput
                   keyboardType="numeric"
                   value={amount > 0 ? formatRupiah(amount, false) : ""}
-                  onChangeText={(txt) => setAmount(parseNumericInput(txt))}
+                  onChangeText={(txt) => {
+                    const next = parseNumericInput(txt);
+                    setAmount(next);
+                    if (next > 0) setAmountError(null);
+                  }}
                   placeholder="0"
                   placeholderTextColor={Colors.textMuted}
                   style={{
@@ -253,7 +268,10 @@ export function PinjamkanSheet({
                 {PRESETS.map((p) => (
                   <Pressable
                     key={p.label}
-                    onPress={() => setAmount(p.value)}
+                    onPress={() => {
+                      setAmount(p.value);
+                      if (p.value > 0) setAmountError(null);
+                    }}
                     style={{
                       flex: 1,
                       height: 32,
@@ -280,6 +298,9 @@ export function PinjamkanSheet({
                 ))}
               </View>
             </View>
+            {amountError ? (
+              <Text style={psStyles.errorText}>{amountError}</Text>
+            ) : null}
 
             {/* Nama Peminjam */}
             <View style={{ gap: 6 }}>
@@ -294,21 +315,27 @@ export function PinjamkanSheet({
               </Text>
               <TextInput
                 value={borrowerName}
-                onChangeText={setBorrowerName}
+                onChangeText={(txt) => {
+                  setBorrowerName(txt);
+                  if (txt.trim()) setNameError(null);
+                }}
                 placeholder="Masukkan nama peminjam"
                 placeholderTextColor={Colors.textMuted}
                 style={{
                   height: 44,
                   borderRadius: 12,
                   paddingHorizontal: 14,
-                  backgroundColor: Colors.bgCanvas,
+                  backgroundColor: nameError ? "#FEF2F2" : Colors.bgCanvas,
                   borderWidth: 1,
-                  borderColor: Colors.borderDefault,
+                  borderColor: nameError ? "#EF4444" : Colors.borderDefault,
                   fontFamily: Fonts.semiBold,
                   fontSize: 13,
                   color: Colors.textPrimary,
                 }}
               />
+              {nameError ? (
+                <Text style={psStyles.errorText}>{nameError}</Text>
+              ) : null}
             </View>
 
             {/* Sumber Kantong */}
@@ -332,7 +359,10 @@ export function PinjamkanSheet({
                   return (
                     <Pressable
                       key={pocket.id}
-                      onPress={() => setSourcePocketId(pocket.id)}
+                      onPress={() => {
+                        setSourcePocketId(pocket.id);
+                        setPocketError(null);
+                      }}
                       style={{
                         minWidth: 102,
                         paddingVertical: 10,
@@ -340,11 +370,15 @@ export function PinjamkanSheet({
                         borderRadius: 14,
                         backgroundColor: selected
                           ? Colors.accentSoft
-                          : Colors.bgSurface,
+                          : pocketError
+                            ? "#FEF2F2"
+                            : Colors.bgSurface,
                         borderWidth: selected ? 1.5 : 1,
                         borderColor: selected
                           ? Colors.accent
-                          : Colors.borderDefault,
+                          : pocketError
+                            ? "#EF4444"
+                            : Colors.borderDefault,
                         gap: 2,
                       }}
                     >
@@ -374,6 +408,9 @@ export function PinjamkanSheet({
                   );
                 })}
               </ScrollView>
+              {pocketError ? (
+                <Text style={psStyles.errorText}>{pocketError}</Text>
+              ) : null}
             </View>
 
             {/* Estimasi Kembali & Catatan */}
@@ -484,6 +521,8 @@ export function TerimaPelunasanSheet({
   const [pockets, setPockets] = useState<Pocket[]>([]);
   const [targetPocketId, setTargetPocketId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [amountError, setAmountError] = useState<string | null>(null);
+  const [pocketError, setPocketError] = useState<string | null>(null);
   const [alertModal, setAlertModal] = useState<{
     visible: boolean;
     title: string;
@@ -509,6 +548,8 @@ export function TerimaPelunasanSheet({
       const rem = Math.max(0, receivable.amount - receivable.paid_amount);
       setSettleMode("full");
       setPayAmount(rem);
+      setAmountError(null);
+      setPocketError(null);
       getAllPockets().then((list) => {
         setPockets(list);
         const match = list.find((p) => p.id === receivable.source_pocket_id);
@@ -518,19 +559,28 @@ export function TerimaPelunasanSheet({
   }, [visible, receivable]);
 
   async function handleConfirm() {
-    if (!receivable || !targetPocketId) return;
+    if (!receivable) return;
     const finalPay = settleMode === "full" ? remaining : payAmount;
-    if (finalPay <= 0) {
-      showAlert("Nominal Kosong", "Masukkan nominal pelunasan yang valid.");
+    const nextAmountError =
+      finalPay <= 0 ? "Nominal harus lebih dari 0" : null;
+    const nextPocketError = !targetPocketId
+      ? "Pilih kantong tujuan"
+      : null;
+
+    setAmountError(nextAmountError);
+    setPocketError(nextPocketError);
+
+    if (nextAmountError || nextPocketError || targetPocketId == null) {
       return;
     }
 
+    const pocketId = targetPocketId;
     setSaving(true);
     try {
       await settleReceivable({
         receivable_id: receivable.id,
         pay_amount: finalPay,
-        target_pocket_id: targetPocketId,
+        target_pocket_id: pocketId,
       });
       onSaved();
       onClose();
@@ -650,6 +700,7 @@ export function TerimaPelunasanSheet({
                 onPress={() => {
                   setSettleMode("full");
                   setPayAmount(remaining);
+                  if (remaining > 0) setAmountError(null);
                 }}
                 style={{
                   flex: 1,
@@ -679,6 +730,7 @@ export function TerimaPelunasanSheet({
                 onPress={() => {
                   setSettleMode("partial");
                   setPayAmount(0);
+                  setAmountError(null);
                 }}
                 style={{
                   flex: 1,
@@ -709,9 +761,9 @@ export function TerimaPelunasanSheet({
             {/* Nominal Pelunasan */}
             <View
               style={{
-                backgroundColor: Colors.bgCanvas,
+                backgroundColor: amountError ? "#FEF2F2" : Colors.bgCanvas,
                 borderWidth: 1,
-                borderColor: Colors.borderDefault,
+                borderColor: amountError ? "#EF4444" : Colors.borderDefault,
                 borderRadius: 16,
                 paddingVertical: 12,
                 paddingHorizontal: 16,
@@ -752,9 +804,11 @@ export function TerimaPelunasanSheet({
                   <TextInput
                     keyboardType="numeric"
                     value={payAmount > 0 ? formatRupiah(payAmount, false) : ""}
-                    onChangeText={(txt) =>
-                      setPayAmount(Math.min(remaining, parseNumericInput(txt)))
-                    }
+                    onChangeText={(txt) => {
+                      const next = Math.min(remaining, parseNumericInput(txt));
+                      setPayAmount(next);
+                      if (next > 0) setAmountError(null);
+                    }}
                     placeholder="0"
                     placeholderTextColor={Colors.textMuted}
                     style={{
@@ -769,6 +823,9 @@ export function TerimaPelunasanSheet({
                 </View>
               )}
             </View>
+            {amountError ? (
+              <Text style={psStyles.errorText}>{amountError}</Text>
+            ) : null}
 
             {/* Kantong Tujuan */}
             <View style={{ gap: 8 }}>
@@ -791,7 +848,10 @@ export function TerimaPelunasanSheet({
                   return (
                     <Pressable
                       key={pocket.id}
-                      onPress={() => setTargetPocketId(pocket.id)}
+                      onPress={() => {
+                        setTargetPocketId(pocket.id);
+                        setPocketError(null);
+                      }}
                       style={{
                         minWidth: 102,
                         paddingVertical: 10,
@@ -799,11 +859,15 @@ export function TerimaPelunasanSheet({
                         borderRadius: 14,
                         backgroundColor: selected
                           ? Colors.accentSoft
-                          : Colors.bgSurface,
+                          : pocketError
+                            ? "#FEF2F2"
+                            : Colors.bgSurface,
                         borderWidth: selected ? 1.5 : 1,
                         borderColor: selected
                           ? Colors.accent
-                          : Colors.borderDefault,
+                          : pocketError
+                            ? "#EF4444"
+                            : Colors.borderDefault,
                         gap: 2,
                       }}
                     >
@@ -833,6 +897,9 @@ export function TerimaPelunasanSheet({
                   );
                 })}
               </ScrollView>
+              {pocketError ? (
+                <Text style={psStyles.errorText}>{pocketError}</Text>
+              ) : null}
             </View>
           </ScrollView>
 
@@ -862,6 +929,12 @@ export function TerimaPelunasanSheet({
 }
 
 const psStyles = StyleSheet.create({
+  errorText: {
+    fontFamily: Fonts.medium,
+    fontSize: 12,
+    color: "#EF4444",
+    marginTop: -4,
+  },
   ctaBtn: {
     height: 48,
     borderRadius: 16,

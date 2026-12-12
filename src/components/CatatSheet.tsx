@@ -18,15 +18,14 @@ import {
   Calendar,
   Camera,
   Check,
-  CircleEllipsis,
   Trash2,
   X,
 } from "lucide-react-native";
 import { getCachedCategories, getCategories } from "../db/categories";
 import { getAllPockets, getCachedPockets } from "../db/pockets";
-import { createTransaction } from "../db/transactions";
+import { createTransaction, updateTransaction } from "../db/transactions";
 import { Colors, Fonts } from "../theme/tokens";
-import { Category, Pocket, TransactionType } from "../types/models";
+import { Category, Pocket, Transaction, TransactionType } from "../types/models";
 import {
   formatDateShort,
   formatRupiah,
@@ -35,11 +34,11 @@ import {
 } from "../utils/format";
 import { ConfirmModal, ConfirmModalVariant } from "./ConfirmModal";
 import { DatePickerModal, isSameDay } from "./DatePickerModal";
-import { getCategoryIcon } from "./TransactionItem";
 
 interface CatatSheetProps {
   visible: boolean;
   initialMode?: TransactionType;
+  initialTransaction?: Transaction;
   sessionKey?: number;
   onClose: () => void;
   onSaved: () => void;
@@ -78,6 +77,7 @@ function getInitialCategoriesByType(): Record<"income" | "expense", Category[]> 
 export function CatatSheet({
   visible,
   initialMode = "expense",
+  initialTransaction,
   sessionKey,
   onClose,
   onSaved,
@@ -130,8 +130,9 @@ export function CatatSheet({
       >
         {shouldRenderForm ? (
           <CatatSheetForm
-            key={`${initialMode}-${effectiveSession}`}
+            key={`${initialMode}-${initialTransaction?.id ?? "new"}-${effectiveSession}`}
             initialMode={initialMode}
+            initialTransaction={initialTransaction}
             onClose={onClose}
             onSaved={onSaved}
             showAlert={showAlert}
@@ -152,6 +153,7 @@ export function CatatSheet({
 
 interface CatatSheetFormProps {
   initialMode: TransactionType;
+  initialTransaction?: Transaction;
   onClose: () => void;
   onSaved: () => void;
   showAlert: (
@@ -163,44 +165,48 @@ interface CatatSheetFormProps {
 
 function CatatSheetForm({
   initialMode,
+  initialTransaction,
   onClose,
   onSaved,
   showAlert,
 }: CatatSheetFormProps) {
   const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState<TransactionType>(initialMode);
-  const [amount, setAmount] = useState<number>(0);
+  const [mode, setMode] = useState<TransactionType>(initialTransaction?.type ?? initialMode);
+  const [amount, setAmount] = useState<number>(initialTransaction?.amount ?? 0);
   const [pockets, setPockets] = useState<Pocket[]>(() => getCachedPockets());
   const [selectedPocketId, setSelectedPocketId] = useState<number | null>(() => {
     const cached = getCachedPockets();
-    return cached.length > 0 ? cached[0].id : null;
+    return initialTransaction?.pocket_id ?? (cached.length > 0 ? cached[0].id : null);
   });
   const [targetPocketId, setTargetPocketId] = useState<number | null>(() => {
     const cached = getCachedPockets();
-    return cached.length > 1
+    return initialTransaction?.target_pocket_id ?? (cached.length > 1
       ? cached[1].id
       : cached.length > 0
         ? cached[0].id
-        : null;
+        : null);
   });
   const [categoriesByType, setCategoriesByType] = useState<
     Record<"income" | "expense", Category[]>
   >(getInitialCategoriesByType);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(() => {
-    if (initialMode === "transfer") return [];
-    const list = sortCategories(getCachedCategories(initialMode));
-    return list.length > 0 ? [list[0].name] : [];
+    if (initialTransaction?.type === "transfer" || initialMode === "transfer") return [];
+    if (initialTransaction?.category) return initialTransaction.category.split(",").map((item) => item.trim()).filter(Boolean);
+    return [];
   });
   const [customCategory, setCustomCategory] = useState("");
-  const [note, setNote] = useState("");
-  const [dateMode, setDateMode] = useState<"today" | "yesterday" | "custom">("today");
-  const [customDate, setCustomDate] = useState<Date>(() => new Date());
+  const [note, setNote] = useState(initialTransaction?.note ?? "");
+  const [dateMode, setDateMode] = useState<"today" | "yesterday" | "custom">(initialTransaction ? "custom" : "today");
+  const [customDate, setCustomDate] = useState<Date>(() => initialTransaction ? new Date(initialTransaction.transaction_date) : new Date());
+  const [receiptUri, setReceiptUri] = useState<string | null>(initialTransaction?.receipt_uri ?? null);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
-  const [receiptUri, setReceiptUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [amountError, setAmountError] = useState<string | null>(null);
+  const [pocketError, setPocketError] = useState<string | null>(null);
+  const [targetPocketError, setTargetPocketError] = useState<string | null>(null);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
 
-  const modeRef = useRef<TransactionType>(initialMode);
-  const hasUserInteractedCategoryRef = useRef(false);
+  const modeRef = useRef<TransactionType>(initialTransaction?.type ?? initialMode);
 
   useEffect(() => {
     let active = true;
@@ -233,17 +239,10 @@ function CatatSheetForm({
 
       const currentMode = modeRef.current;
       if (currentMode !== "transfer") {
-        const activeList = nextByType[currentMode];
-        const validNames = new Set(activeList.map((c) => c.name));
+        const validNames = new Set(nextByType[currentMode].map((c) => c.name));
         setSelectedCategories((prev) => {
+          if (initialTransaction) return prev;
           const filtered = prev.filter((name) => validNames.has(name));
-          if (
-            !hasUserInteractedCategoryRef.current &&
-            filtered.length === 0 &&
-            activeList.length > 0
-          ) {
-            return [activeList[0].name];
-          }
           if (
             filtered.length === prev.length &&
             filtered.every((name, idx) => name === prev[idx])
@@ -263,10 +262,13 @@ function CatatSheetForm({
   function handleModeChange(nextMode: TransactionType) {
     if (nextMode === mode) return;
     modeRef.current = nextMode;
-    hasUserInteractedCategoryRef.current = false;
     setMode(nextMode);
     setCustomCategory("");
-    if (nextMode === "transfer") {
+    setAmountError(null);
+    setPocketError(null);
+    setTargetPocketError(null);
+    setCategoryError(null);
+    if (nextMode === "transfer" || !initialTransaction) {
       setSelectedCategories([]);
     } else {
       const nextCats = categoriesByType[nextMode];
@@ -275,12 +277,13 @@ function CatatSheetForm({
   }
 
   function toggleCategory(categoryName: string) {
-    hasUserInteractedCategoryRef.current = true;
-    setSelectedCategories((prev) =>
-      prev.includes(categoryName)
+    setSelectedCategories((prev) => {
+      const next = prev.includes(categoryName)
         ? prev.filter((item) => item !== categoryName)
-        : [...prev, categoryName]
-    );
+        : [...prev, categoryName];
+      if (next.length > 0) setCategoryError(null);
+      return next;
+    });
   }
 
   const categories = mode === "transfer" ? [] : categoriesByType[mode];
@@ -308,29 +311,39 @@ function CatatSheetForm({
   }
 
   async function handleSave() {
-    if (amount <= 0) {
-      showAlert("Nominal Kosong", "Masukkan nominal transaksi terlebih dahulu.");
+    const nextAmountError =
+      amount <= 0 ? "Nominal harus lebih dari 0" : null;
+    const nextPocketError = !selectedPocketId
+      ? "Pilih kantong terlebih dahulu"
+      : null;
+    const nextTargetError =
+      mode === "transfer" &&
+      (!targetPocketId || targetPocketId === selectedPocketId)
+        ? "Pilih kantong tujuan yang berbeda"
+        : null;
+    const nextCategoryError =
+      mode !== "transfer" && selectedCategories.length === 0
+        ? "Pilih minimal 1 kategori"
+        : null;
+
+    setAmountError(nextAmountError);
+    setPocketError(nextPocketError);
+    setTargetPocketError(nextTargetError);
+    setCategoryError(nextCategoryError);
+
+    if (
+      nextAmountError ||
+      nextPocketError ||
+      nextTargetError ||
+      nextCategoryError ||
+      selectedPocketId == null
+    ) {
       return;
     }
-    if (!selectedPocketId) {
-      showAlert("Kantong Belum Dipilih", "Buat atau pilih kantong terlebih dahulu.");
-      return;
-    }
-    if (mode === "transfer") {
-      if (!targetPocketId || targetPocketId === selectedPocketId) {
-        showAlert(
-          "Kantong Tujuan Tidak Valid",
-          "Pilih kantong tujuan yang berbeda dari kantong asal."
-        );
-        return;
-      }
-    } else if (selectedCategories.length === 0) {
-      showAlert(
-        "Kategori Belum Dipilih",
-        "Pilih minimal 1 kategori transaksi terlebih dahulu."
-      );
-      return;
-    }
+
+    const pocketId = selectedPocketId;
+    const resolvedTargetId =
+      mode === "transfer" ? targetPocketId : null;
 
     setSaving(true);
     try {
@@ -360,16 +373,21 @@ function CatatSheetForm({
           .filter(Boolean);
         resolvedCategory = Array.from(new Set(resolvedList)).join(", ");
       }
-      await createTransaction({
+      const input = {
         type: mode,
         amount,
-        pocket_id: selectedPocketId,
-        target_pocket_id: mode === "transfer" ? targetPocketId : null,
+        pocket_id: pocketId,
+        target_pocket_id: resolvedTargetId,
         category: resolvedCategory,
         note: note.trim() || null,
         receipt_uri: receiptUri,
         transaction_date: txDate.toISOString(),
-      });
+      };
+      if (initialTransaction) {
+        await updateTransaction(initialTransaction.id, input);
+      } else {
+        await createTransaction(input);
+      }
       onSaved();
       onClose();
     } catch {
@@ -437,7 +455,7 @@ function CatatSheetForm({
                 color: Colors.textPrimary,
               }}
             >
-              Catat Transaksi
+              {initialTransaction ? "Ubah Transaksi" : "Catat Transaksi"}
             </Text>
             <Pressable
               onPress={onClose}
@@ -512,9 +530,9 @@ function CatatSheetForm({
             {/* Amount Display Section */}
             <View
               style={{
-                backgroundColor: Colors.bgCanvas,
+                backgroundColor: amountError ? "#FEF2F2" : Colors.bgCanvas,
                 borderWidth: 1,
-                borderColor: Colors.borderDefault,
+                borderColor: amountError ? "#EF4444" : Colors.borderDefault,
                 borderRadius: 18,
                 paddingVertical: 12,
                 paddingHorizontal: 16,
@@ -556,7 +574,11 @@ function CatatSheetForm({
                 <TextInput
                   keyboardType="numeric"
                   value={amount > 0 ? formatRupiah(amount, false) : ""}
-                  onChangeText={(txt) => setAmount(parseNumericInput(txt))}
+                  onChangeText={(txt) => {
+                    const next = parseNumericInput(txt);
+                    setAmount(next);
+                    if (next > 0) setAmountError(null);
+                  }}
                   placeholder="0"
                   placeholderTextColor={Colors.textMuted}
                   style={{
@@ -575,7 +597,10 @@ function CatatSheetForm({
                 {(mode === "income" ? INCOME_PRESETS : EXPENSE_PRESETS).map((p) => (
                   <Pressable
                     key={p.label}
-                    onPress={() => setAmount(p.value)}
+                    onPress={() => {
+                      setAmount(p.value);
+                      if (p.value > 0) setAmountError(null);
+                    }}
                     style={{
                       flex: 1,
                       height: 32,
@@ -602,6 +627,9 @@ function CatatSheetForm({
                 ))}
               </View>
             </View>
+            {amountError ? (
+              <Text style={catatStyles.errorText}>{amountError}</Text>
+            ) : null}
 
             {/* Sumber Kantong */}
             <View style={{ gap: 8 }}>
@@ -626,9 +654,19 @@ function CatatSheetForm({
                       key={pocket.id}
                       onPress={() => {
                         setSelectedPocketId(pocket.id);
+                        setPocketError(null);
                         if (mode === "transfer" && targetPocketId === pocket.id) {
                           const other = pockets.find((p) => p.id !== pocket.id);
-                          if (other) setTargetPocketId(other.id);
+                          if (other) {
+                            setTargetPocketId(other.id);
+                            setTargetPocketError(null);
+                          }
+                        } else if (
+                          mode === "transfer" &&
+                          targetPocketId &&
+                          targetPocketId !== pocket.id
+                        ) {
+                          setTargetPocketError(null);
                         }
                       }}
                       style={{
@@ -638,11 +676,15 @@ function CatatSheetForm({
                         borderRadius: 14,
                         backgroundColor: selected
                           ? Colors.accentSoft
-                          : Colors.bgSurface,
+                          : pocketError
+                            ? "#FEF2F2"
+                            : Colors.bgSurface,
                         borderWidth: selected ? 1.5 : 1,
                         borderColor: selected
                           ? Colors.accent
-                          : Colors.borderDefault,
+                          : pocketError
+                            ? "#EF4444"
+                            : Colors.borderDefault,
                         gap: 2,
                       }}
                     >
@@ -672,6 +714,9 @@ function CatatSheetForm({
                   );
                 })}
               </ScrollView>
+              {pocketError ? (
+                <Text style={catatStyles.errorText}>{pocketError}</Text>
+              ) : null}
             </View>
 
             {/* Kantong Tujuan (Transfer only) */}
@@ -698,7 +743,12 @@ function CatatSheetForm({
                       <Pressable
                         key={pocket.id}
                         disabled={disabled}
-                        onPress={() => setTargetPocketId(pocket.id)}
+                        onPress={() => {
+                          setTargetPocketId(pocket.id);
+                          if (pocket.id !== selectedPocketId) {
+                            setTargetPocketError(null);
+                          }
+                        }}
                         style={{
                           minWidth: 102,
                           paddingVertical: 10,
@@ -707,11 +757,15 @@ function CatatSheetForm({
                           opacity: disabled ? 0.45 : 1,
                           backgroundColor: selected
                             ? Colors.accentSoft
-                            : Colors.bgSurface,
+                            : targetPocketError
+                              ? "#FEF2F2"
+                              : Colors.bgSurface,
                           borderWidth: selected ? 1.5 : 1,
                           borderColor: selected
                             ? Colors.accent
-                            : Colors.borderDefault,
+                            : targetPocketError
+                              ? "#EF4444"
+                              : Colors.borderDefault,
                           gap: 2,
                         }}
                       >
@@ -737,6 +791,9 @@ function CatatSheetForm({
                     );
                   })}
                 </ScrollView>
+                {targetPocketError ? (
+                  <Text style={catatStyles.errorText}>{targetPocketError}</Text>
+                ) : null}
               </View>
             )}
 
@@ -774,25 +831,22 @@ function CatatSheetForm({
                       : "Pilih minimal 1"}
                   </Text>
                 </View>
+                {categoryError ? (
+                  <Text style={catatStyles.errorText}>{categoryError}</Text>
+                ) : null}
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                   {categories.map((cat) => {
                     const selected = selectedCategories.includes(cat.name);
-                    const isLainnya = cat.name.trim().toLowerCase() === "lainnya";
-                    const IconComp = isLainnya
-                      ? CircleEllipsis
-                      : getCategoryIcon(cat.name, mode);
                     return (
                       <Pressable
                         key={cat.id}
                         onPress={() => toggleCategory(cat.name)}
                         style={{
                           height: 36,
-                          paddingLeft: 12,
-                          paddingRight: 14,
+                          paddingHorizontal: 14,
                           borderRadius: 18,
-                          flexDirection: "row",
                           alignItems: "center",
-                          gap: 6,
+                          justifyContent: "center",
                           backgroundColor: selected
                             ? Colors.primary
                             : Colors.bgSurface,
@@ -802,11 +856,6 @@ function CatatSheetForm({
                             : Colors.borderDefault,
                         }}
                       >
-                        <IconComp
-                          size={15}
-                          color={selected ? "#FFFFFF" : Colors.textSecondary}
-                          strokeWidth={2}
-                        />
                         <Text
                           style={{
                             fontFamily: Fonts.semiBold,
@@ -1101,7 +1150,7 @@ function CatatSheetForm({
             style={[catatStyles.ctaBtn, saving && { opacity: 0.7 }]}
           >
             <Text style={catatStyles.ctaText}>
-              {saving ? "Menyimpan..." : "Simpan Transaksi"}
+              {saving ? "Menyimpan..." : initialTransaction ? "Simpan Perubahan" : "Simpan Transaksi"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1140,6 +1189,12 @@ function CatatSheetForm({
 }
 
 const catatStyles = StyleSheet.create({
+  errorText: {
+    fontFamily: Fonts.medium,
+    fontSize: 12,
+    color: "#EF4444",
+    marginTop: -4,
+  },
   ctaBtn: {
     height: 48,
     borderRadius: 16,

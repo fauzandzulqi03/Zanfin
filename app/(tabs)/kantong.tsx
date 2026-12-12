@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,7 +7,7 @@ import { CatatSheet } from "../../src/components/CatatSheet";
 import { PocketAvatar } from "../../src/components/PocketAvatar";
 import { TambahKantongSheet } from "../../src/components/TambahKantongSheet";
 import { POCKET_TYPE_LABELS } from "../../src/constants/providers";
-import { getAllPockets, getTotalBalance } from "../../src/db/pockets";
+import { getAllPockets, subscribePocketsChanged } from "../../src/db/pockets";
 import { Colors, Fonts } from "../../src/theme/tokens";
 import { Pocket } from "../../src/types/models";
 import { formatRupiah } from "../../src/utils/format";
@@ -23,12 +23,9 @@ export default function KantongScreen() {
   const [transferVisible, setTransferVisible] = useState(false);
 
   const loadData = useCallback(async () => {
-    const [list, total] = await Promise.all([
-      getAllPockets(),
-      getTotalBalance(),
-    ]);
+    const list = await getAllPockets();
     setPockets(list);
-    setTotalBalance(total);
+    setTotalBalance(list.reduce((total, pocket) => total + pocket.balance, 0));
   }, []);
 
   useFocusEffect(
@@ -36,6 +33,11 @@ export default function KantongScreen() {
       loadData();
     }, [loadData])
   );
+
+  useEffect(() => {
+    const subscription = subscribePocketsChanged(loadData);
+    return () => subscription.remove();
+  }, [loadData]);
 
   async function onRefresh() {
     setRefreshing(true);
@@ -60,7 +62,7 @@ export default function KantongScreen() {
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 16,
-          paddingBottom: 108,
+          paddingBottom: 120,
           gap: 14,
         }}
       >
@@ -242,6 +244,9 @@ const kantongStyles = StyleSheet.create({
   addBtnText: {
     fontFamily: Fonts.semiBold,
     fontSize: 12,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: "center",
     color: "#FFFFFF",
   },
   transferBtn: {

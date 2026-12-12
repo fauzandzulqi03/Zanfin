@@ -4,15 +4,7 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
-  Briefcase,
-  Bus,
-  CircleEllipsis,
-  Coffee,
-  Fuel,
-  Gift,
-  Receipt,
-  Utensils,
-  Wallet,
+  HandCoins,
 } from "lucide-react-native";
 import { Colors, Fonts } from "../theme/tokens";
 import { Transaction } from "../types/models";
@@ -31,57 +23,32 @@ export function parseCategories(category: string): string[] {
     .filter(Boolean);
 }
 
-export function getCategoryIcon(category: string, type: string) {
-  if (type === "transfer") return ArrowLeftRight;
-  const primaryCategory = parseCategories(category)[0] ?? category;
-  if (primaryCategory === "Piutang") {
-    return type === "income" ? ArrowDownLeft : ArrowUpRight;
-  }
-  switch (primaryCategory.toLowerCase()) {
-    case "makan":
-      return Utensils;
-    case "jajan":
-      return Coffee;
-    case "bensin":
-      return Fuel;
-    case "ongkos":
-      return Bus;
-    case "tagihan":
-      return Receipt;
-    case "gaji":
-      return Briefcase;
-    case "uang saku":
-      return Wallet;
-    case "bonus":
-      return Gift;
-    default:
-      return type === "income" ? ArrowDownLeft : CircleEllipsis;
-  }
-}
-
 export function TransactionItem({
   transaction,
-  variant = "beranda",
   onPress,
 }: TransactionItemProps) {
   const categories = parseCategories(transaction.category);
   const categoryLabel = categories.join(", ") || transaction.category;
-  const isReceivable = categories.includes("Piutang");
   const isIncome = transaction.type === "income";
   const isTransfer = transaction.type === "transfer";
+  const isReceivable = !isIncome && categories.includes("Piutang");
 
-  let amountColor: string = Colors.expense;
-  let prefix = "- ";
-  if (isIncome) {
-    amountColor = Colors.income;
-    prefix = "+ ";
-  } else if (isTransfer) {
-    amountColor = Colors.transfer;
-    prefix = "";
-  } else if (isReceivable) {
-    amountColor = Colors.receivable;
-    prefix = "- ";
-  }
+  const visual = isIncome
+    ? { Icon: ArrowDownLeft }
+    : isReceivable
+      ? { Icon: HandCoins }
+      : isTransfer
+        ? { Icon: ArrowLeftRight }
+        : { Icon: ArrowUpRight };
+
+  const amountColor = isIncome
+    ? Colors.income
+    : isReceivable
+      ? Colors.receivable
+      : isTransfer
+        ? Colors.transfer
+        : Colors.expense;
+  const prefix = isIncome ? "+ " : isTransfer ? "" : "- ";
 
   const pocketLabel = isTransfer
     ? `${transaction.pocket_name ?? "Kantong"} → ${transaction.target_pocket_name ?? "Tujuan"}`
@@ -90,7 +57,6 @@ export function TransactionItem({
     ? pocketLabel
     : transaction.note?.trim() || categoryLabel;
   const transferSubtitle = transaction.note?.trim() || "Transfer";
-  const IconComp = getCategoryIcon(transaction.category, transaction.type);
 
   return (
     <TouchableOpacity
@@ -99,11 +65,9 @@ export function TransactionItem({
       style={txStyles.row}
     >
       <View style={txStyles.leftWrap}>
-        {variant === "beranda" && (
-          <View style={txStyles.iconWrap}>
-            <IconComp size={16} color={Colors.textSubtle} strokeWidth={2} />
-          </View>
-        )}
+        <View style={txStyles.iconWrap}>
+          <visual.Icon size={16} color={Colors.primary} strokeWidth={2} />
+        </View>
 
         <View style={txStyles.textCol}>
           <Text

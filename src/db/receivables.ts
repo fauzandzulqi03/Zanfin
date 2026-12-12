@@ -1,5 +1,6 @@
 import { Receivable } from "../types/models";
 import { getDatabase } from "./client";
+import { notifyTransactionsChanged } from "./transactions";
 
 export async function getAllReceivables(): Promise<Receivable[]> {
   const db = await getDatabase();
@@ -33,6 +34,18 @@ export async function getActiveReceivablesSummary(): Promise<{
     totalOutstanding: Math.max(0, row?.total ?? 0),
     borrowerCount: row?.cnt ?? 0,
   };
+}
+
+const normalizeBorrowerName = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
+
+/** Finds active receivable by main borrower name; legacy "Teman" rows may use note. */
+export async function findActiveReceivableByBorrower(borrower: string): Promise<Receivable | null> {
+  const normalized = normalizeBorrowerName(borrower);
+  if (!normalized) return null;
+  const active = (await getAllReceivables()).filter((item) => item.status !== "paid");
+  return active.find((item) => normalizeBorrowerName(item.borrower_name) === normalized)
+    ?? active.find((item) => normalizeBorrowerName(item.borrower_name) === "teman" && normalizeBorrowerName(item.note ?? "").includes(normalized))
+    ?? null;
 }
 
 export interface CreateReceivableInput {
@@ -94,6 +107,7 @@ export async function createReceivable(
     );
   });
 
+  notifyTransactionsChanged();
   return insertedId;
 }
 
@@ -103,18 +117,26 @@ export interface SettleReceivableInput {
   target_pocket_id: number;
 }
 
+export interface SettleReceivableResult {
+  transactionId: number;
+  actualPay: number;
+  previousPaidAmount: number;
+  previousStatus: string;
+}
+
 export async function settleReceivable(
   input: SettleReceivableInput
-): Promise<void> {
+): Promise<SettleReceivableResult | null> {
   const db = await getDatabase();
   const now = new Date().toISOString();
+  let result: SettleReceivableResult | null = null;
 
   await db.withTransactionAsync(async () => {
     const item = await db.getFirstAsync<Receivable>(
       "SELECT * FROM receivables WHERE id = ?",
       [input.receivable_id]
     );
-    if (!item) return;
+    if (!item || item.status === "paid") return;
 
     const remaining = Math.max(0, item.amount - item.paid_amount);
     const actualPay = Math.min(remaining, Math.max(0, Math.round(input.pay_amount)));
@@ -139,7 +161,7 @@ export async function settleReceivable(
     const nextNum = (countRow?.maxId ?? 0) + 1;
     const refCode = `ZNF-${String(nextNum).padStart(4, "0")}`;
 
-    await db.runAsync(
+    const transaction = await db.runAsync(
       `INSERT INTO transactions
         (ref_code, type, amount, pocket_id, target_pocket_id, category, note, receipt_uri, transaction_date, created_at)
        VALUES (?, 'income', ?, ?, NULL, 'Piutang', ?, NULL, ?, ?)`,
@@ -152,10 +174,35 @@ export async function settleReceivable(
         now,
       ]
     );
+    result = {
+      transactionId: transaction.lastInsertRowId,
+      actualPay,
+      previousPaidAmount: item.paid_amount,
+      previousStatus: item.status,
+    };
   });
+  notifyTransactionsChanged();
+  return result;
+}
+
+export interface RestoreReceivableStateInput {
+  receivable_id: number;
+  previous_paid_amount: number;
+  previous_status: string;
+}
+
+export async function restoreReceivableState(
+  input: RestoreReceivableStateInput
+): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(
+    "UPDATE receivables SET paid_amount = ?, status = ? WHERE id = ?",
+    [input.previous_paid_amount, input.previous_status, input.receivable_id]
+  );
 }
 
 export async function deleteReceivable(id: number): Promise<void> {
   const db = await getDatabase();
   await db.runAsync("DELETE FROM receivables WHERE id = ?", [id]);
+  notifyTransactionsChanged();
 }

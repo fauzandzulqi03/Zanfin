@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -23,6 +23,7 @@ import {
   getActiveReceivablesSummary,
   getAllReceivables,
 } from "../../src/db/receivables";
+import { subscribeTransactionsChanged } from "../../src/db/transactions";
 import { Colors, Fonts } from "../../src/theme/tokens";
 import { Receivable } from "../../src/types/models";
 import { formatDateShort, formatRupiah } from "../../src/utils/format";
@@ -61,6 +62,11 @@ export default function PiutangScreen() {
       loadData();
     }, [loadData])
   );
+
+  useEffect(() => {
+    const subscription = subscribeTransactionsChanged(loadData);
+    return () => subscription.remove();
+  }, [loadData]);
 
   async function onRefresh() {
     setRefreshing(true);
@@ -108,7 +114,7 @@ export default function PiutangScreen() {
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 16,
-          paddingBottom: 108,
+          paddingBottom: 120,
           gap: 14,
         }}
       >
@@ -604,6 +610,9 @@ const piutangStyles = StyleSheet.create({
   addBtnText: {
     fontFamily: Fonts.semiBold,
     fontSize: 12,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: "center",
     color: "#FFFFFF",
   },
   settleBtn: {

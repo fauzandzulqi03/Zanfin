@@ -50,6 +50,8 @@ export default function SettingsScreen() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [newCatName, setNewCatName] = useState("");
   const [newCatType, setNewCatType] = useState<"expense" | "income">("expense");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
   const [modalConfig, setModalConfig] = useState<{
     visible: boolean;
     title: string;
@@ -107,6 +109,11 @@ export default function SettingsScreen() {
   );
 
   async function handleSaveProfile() {
+    if (!nameInput.trim()) {
+      setNameError("Nama kamu wajib diisi");
+      return;
+    }
+    setNameError(null);
     await setUserName(nameInput);
     showInfoModal(
       "Tersimpan",
@@ -116,7 +123,11 @@ export default function SettingsScreen() {
   }
 
   async function handleAddCategory() {
-    if (!newCatName.trim()) return;
+    if (!newCatName.trim()) {
+      setCategoryError("Nama kategori wajib diisi");
+      return;
+    }
+    setCategoryError(null);
     await createCategory(newCatName.trim(), newCatType);
     setNewCatName("");
     loadData();
@@ -289,19 +300,33 @@ export default function SettingsScreen() {
             </Text>
             <TextInput
               value={nameInput}
-              onChangeText={setNameInput}
+              onChangeText={(txt) => {
+                setNameInput(txt);
+                if (txt.trim()) setNameError(null);
+              }}
               style={{
                 height: 42,
                 borderRadius: 12,
                 paddingHorizontal: 12,
-                backgroundColor: Colors.bgCanvas,
+                backgroundColor: nameError ? "#FEF2F2" : Colors.bgCanvas,
                 borderWidth: 1,
-                borderColor: Colors.borderDefault,
+                borderColor: nameError ? "#EF4444" : Colors.borderDefault,
                 fontFamily: Fonts.semiBold,
                 fontSize: 13,
                 color: Colors.textPrimary,
               }}
             />
+            {nameError ? (
+              <Text
+                style={{
+                  fontFamily: Fonts.medium,
+                  fontSize: 12,
+                  color: "#EF4444",
+                }}
+              >
+                {nameError}
+              </Text>
+            ) : null}
           </View>
 
           <Pressable
@@ -370,10 +395,14 @@ export default function SettingsScreen() {
             ))}
           </View>
 
+          <View style={{ gap: 6 }}>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <TextInput
               value={newCatName}
-              onChangeText={setNewCatName}
+              onChangeText={(txt) => {
+                setNewCatName(txt);
+                if (txt.trim()) setCategoryError(null);
+              }}
               placeholder="Nama kategori baru..."
               placeholderTextColor={Colors.textMuted}
               style={{
@@ -381,9 +410,9 @@ export default function SettingsScreen() {
                 height: 40,
                 borderRadius: 12,
                 paddingHorizontal: 12,
-                backgroundColor: Colors.bgCanvas,
+                backgroundColor: categoryError ? "#FEF2F2" : Colors.bgCanvas,
                 borderWidth: 1,
-                borderColor: Colors.borderDefault,
+                borderColor: categoryError ? "#EF4444" : Colors.borderDefault,
                 fontFamily: Fonts.regular,
                 fontSize: 13,
                 color: Colors.textPrimary,
@@ -402,6 +431,18 @@ export default function SettingsScreen() {
             >
               <Plus size={18} color="#FFFFFF" />
             </Pressable>
+          </View>
+          {categoryError ? (
+            <Text
+              style={{
+                fontFamily: Fonts.medium,
+                fontSize: 12,
+                color: "#EF4444",
+              }}
+            >
+              {categoryError}
+            </Text>
+          ) : null}
           </View>
 
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

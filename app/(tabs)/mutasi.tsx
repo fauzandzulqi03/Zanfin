@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Image,
   Modal,
@@ -10,10 +10,12 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  DeviceEventEmitter,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Search, Trash2, X } from "lucide-react-native";
+import { ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Pencil, Search, Trash2, X } from "lucide-react-native";
+import { CatatSheet } from "../../src/components/CatatSheet";
 import { ConfirmModal } from "../../src/components/ConfirmModal";
 import { DatePickerModal, isSameDay } from "../../src/components/DatePickerModal";
 import { DigitalWalletCard } from "../../src/components/DigitalWalletCard";
@@ -26,6 +28,7 @@ import {
   deleteTransaction,
   getAllTransactions,
   getMonthlyCashflow,
+  subscribeTransactionsChanged,
 } from "../../src/db/transactions";
 import { Colors, Fonts } from "../../src/theme/tokens";
 import { Pocket, Transaction } from "../../src/types/models";
@@ -50,6 +53,7 @@ const TYPE_OPTIONS: { key: FilterType; label: string }[] = [
 
 export default function MutasiScreen() {
   const insets = useSafeAreaInsets();
+  const { editTransactionId } = useLocalSearchParams<{ editTransactionId?: string }>();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [pockets, setPockets] = useState<Pocket[]>([]);
   const [totalBalance, setTotalBalance] = useState(0);
@@ -67,6 +71,9 @@ export default function MutasiScreen() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+  const [txToEdit, setTxToEdit] = useState<Transaction | null>(null);
+  const [editSession, setEditSession] = useState(0);
+  const openedVoiceEditId = useRef<number | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -91,6 +98,34 @@ export default function MutasiScreen() {
       loadData();
     }, [loadData])
   );
+
+  useEffect(() => {
+    const subscription = subscribeTransactionsChanged(loadData);
+    return () => subscription.remove();
+  }, [loadData]);
+
+  const openVoiceEdit = useCallback((transactionId: number) => {
+    const transaction = transactions.find((item) => item.id === transactionId);
+    if (!transaction) return;
+    openedVoiceEditId.current = transactionId;
+    setSelectedTx(null);
+    setTxToEdit(transaction);
+    setEditSession((value) => value + 1);
+  }, [transactions]);
+
+  React.useEffect(() => {
+    if (!editTransactionId) return;
+    const id = Number(editTransactionId);
+    if (!Number.isFinite(id) || openedVoiceEditId.current === id) return;
+    openVoiceEdit(id);
+  }, [editTransactionId, openVoiceEdit]);
+
+  React.useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener("OPEN_EDIT_TRANSACTION", (transactionId: number) => {
+      openVoiceEdit(Number(transactionId));
+    });
+    return () => subscription.remove();
+  }, [openVoiceEdit]);
 
   async function onRefresh() {
     setRefreshing(true);
@@ -148,6 +183,12 @@ export default function MutasiScreen() {
 
   function handleDeleteTx(tx: Transaction) {
     setTxToDelete(tx);
+  }
+
+  function handleEditTx(tx: Transaction) {
+    setSelectedTx(null);
+    setTxToEdit(tx);
+    setEditSession((value) => value + 1);
   }
 
   async function confirmDeleteTx() {
@@ -219,7 +260,7 @@ export default function MutasiScreen() {
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 16,
-          paddingBottom: 108,
+          paddingBottom: 120,
           gap: 14,
         }}
       >
@@ -956,6 +997,24 @@ export default function MutasiScreen() {
               ) : null}
 
               <Pressable
+                onPress={() => handleEditTx(selectedTx)}
+                style={{
+                  height: 44,
+                  borderRadius: 14,
+                  backgroundColor: Colors.accentSoft,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                }}
+              >
+                <Pencil size={16} color={Colors.accent} />
+                <Text style={{ fontFamily: Fonts.bold, fontSize: 13, color: Colors.accent }}>
+                  Edit Transaksi
+                </Text>
+              </Pressable>
+
+              <Pressable
                 onPress={() => handleDeleteTx(selectedTx)}
                 style={{
                   height: 44,
@@ -982,6 +1041,17 @@ export default function MutasiScreen() {
           )}
         </View>
       </Modal>
+
+      <CatatSheet
+        visible={txToEdit !== null}
+        initialTransaction={txToEdit ?? undefined}
+        sessionKey={editSession}
+        onClose={() => setTxToEdit(null)}
+        onSaved={async () => {
+          await loadData();
+          setTxToEdit(null);
+        }}
+      />
 
       <DatePickerModal
         visible={datePickerVisible}

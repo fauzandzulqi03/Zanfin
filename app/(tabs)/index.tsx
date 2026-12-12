@@ -3,12 +3,13 @@ import { Dimensions, Pressable, RefreshControl, ScrollView, StyleSheet, Text, To
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
   Coins,
   Eye,
   EyeOff,
-  Minus,
+  HandCoins,
   Plus,
   Settings,
 } from "lucide-react-native";
@@ -20,7 +21,7 @@ import { TambahKantongSheet } from "../../src/components/TambahKantongSheet";
 import { TransactionItem } from "../../src/components/TransactionItem";
 import { POCKET_TYPE_LABELS } from "../../src/constants/providers";
 import { getCategories } from "../../src/db/categories";
-import { getAllPockets, getTotalBalance } from "../../src/db/pockets";
+import { getAllPockets, subscribePocketsChanged } from "../../src/db/pockets";
 import { getActiveReceivablesSummary } from "../../src/db/receivables";
 import { getRecentTransactions } from "../../src/db/transactions";
 import { Colors, Fonts } from "../../src/theme/tokens";
@@ -65,11 +66,10 @@ export default function BerandaScreen() {
 
   const loadData = useCallback(async () => {
     try {
-      const [name, hidden, bal, recSummary, pocketList, txList] =
+      const [name, hidden, recSummary, pocketList, txList] =
         await Promise.all([
           getUserName(),
           getHideBalance(),
-          getTotalBalance(),
           getActiveReceivablesSummary(),
           getAllPockets(),
           getRecentTransactions(5),
@@ -77,7 +77,7 @@ export default function BerandaScreen() {
         ]);
       setUserNameState(name);
       setHideBalanceState(hidden);
-      setTotalBalance(bal);
+      setTotalBalance(pocketList.reduce((total, pocket) => total + pocket.balance, 0));
       setTotalPiutang(recSummary.totalOutstanding);
       setPockets(pocketList);
       setRecentTx(txList);
@@ -91,6 +91,11 @@ export default function BerandaScreen() {
       loadData();
     }, [loadData])
   );
+
+  useEffect(() => {
+    const subscription = subscribePocketsChanged(loadData);
+    return () => subscription.remove();
+  }, [loadData]);
 
   function handleRootLayout() {
     if (!hasLaidOut) {
@@ -134,7 +139,7 @@ export default function BerandaScreen() {
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 16,
-          paddingBottom: 108,
+          paddingBottom: 120,
           gap: 14,
         }}
       >
@@ -288,29 +293,21 @@ export default function BerandaScreen() {
           {[
             {
               label: "Pemasukan",
-              bg: Colors.incomeSoft,
-              color: Colors.incomeIcon,
-              Icon: Plus,
+              Icon: ArrowDownLeft,
               onPress: () => openCatat("income"),
             },
             {
               label: "Pengeluaran",
-              bg: Colors.expenseSoft,
-              color: Colors.expense,
-              Icon: Minus,
+              Icon: ArrowUpRight,
               onPress: () => openCatat("expense"),
             },
             {
               label: "Pinjamkan",
-              bg: Colors.receivableSoft,
-              color: Colors.receivableIcon,
-              Icon: ArrowUpRight,
+              Icon: HandCoins,
               onPress: () => setPinjamkanVisible(true),
             },
             {
               label: "Transfer",
-              bg: Colors.transferSoft,
-              color: Colors.transfer,
               Icon: ArrowLeftRight,
               onPress: () => openCatat("transfer"),
             },
@@ -323,15 +320,17 @@ export default function BerandaScreen() {
             >
               <View
                 style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 19,
-                  backgroundColor: action.bg,
+                  width: 40,
+                  height: 40,
+                  borderRadius: 14,
+                  backgroundColor: Colors.bgMuted,
+                  borderWidth: 1,
+                  borderColor: Colors.borderDefault,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <action.Icon size={18} color={action.color} strokeWidth={2.2} />
+                <action.Icon size={20} color={Colors.primary} strokeWidth={2} />
               </View>
               <Text
                 numberOfLines={1}
@@ -371,7 +370,7 @@ export default function BerandaScreen() {
                 style={{
                   fontFamily: Fonts.semiBold,
                   fontSize: 12,
-                  color: Colors.accent,
+                  color: Colors.textPrimary,
                 }}
               >
                 Atur Kantong
@@ -472,7 +471,7 @@ export default function BerandaScreen() {
                 style={{
                   fontFamily: Fonts.semiBold,
                   fontSize: 12,
-                  color: Colors.accent,
+                  color: Colors.textPrimary,
                 }}
               >
                 Lihat Semua

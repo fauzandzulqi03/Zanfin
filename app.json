@@ -13,7 +13,11 @@
       "backgroundColor": "#0F172A"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Izinkan Zanfin mengenali suara untuk mencatat transaksi.",
+        "NSMicrophoneUsageDescription": "Izinkan Zanfin memakai mikrofon untuk mencatat transaksi suara."
+      }
     },
     "android": {
       "package": "com.zanfin.app",
@@ -21,7 +25,10 @@
         "backgroundColor": "#0F172A",
         "foregroundImage": "./assets/zanfin-logo.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/zanfin-logo.png",
@@ -32,6 +39,13 @@
       "expo-sqlite",
       "expo-font",
       "expo-sharing",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Izinkan Zanfin memakai mikrofon untuk mencatat transaksi suara.",
+          "speechRecognitionPermission": "Izinkan Zanfin mengenali suara untuk mencatat transaksi."
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -47,7 +61,10 @@
           "android": {
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
-            "buildArchs": ["armeabi-v7a", "arm64-v8a"]
+            "buildArchs": [
+              "armeabi-v7a",
+              "arm64-v8a"
+            ]
           }
         }
       ]
@@ -62,8 +79,9 @@
         }
       },
       "eas": {
-        "projectId": "288436ea-d883-4c0d-a7c0-d6f42025d9ec"
+        "projectId": "e3c3d965-ce82-4d1c-93df-bf8e73914a48"
       }
-    }
+    },
+    "owner": "fauzandzulqi"
   }
 }

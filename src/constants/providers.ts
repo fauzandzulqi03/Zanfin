@@ -18,7 +18,7 @@ export const EWALLET_LOGOS: Partial<Record<LogoKey, ImageSourcePropType>> = {
 export const BANK_LOGOS: Partial<Record<LogoKey, ImageSourcePropType>> = {
   bca: require("../../assets/logos/BCA.png"),
   bri: require("../../assets/logos/BRI.png"),
-  mandiri: require("../../assets/logos/Mandiri.avif"),
+  mandiri: require("../../assets/logos/Mandiri.png"),
   bni: require("../../assets/logos/BNI.png"),
   bjb: require("../../assets/logos/BJB.webp"),
   bsi: require("../../assets/logos/BSI.webp"),

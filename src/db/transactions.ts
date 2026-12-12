@@ -1,5 +1,18 @@
+import { DeviceEventEmitter, EmitterSubscription } from "react-native";
 import { Transaction, TransactionType } from "../types/models";
 import { getDatabase } from "./client";
+import { notifyPocketsChanged } from "./pockets";
+
+const TRANSACTIONS_CHANGED_EVENT = "zanfin:transactions-changed";
+
+export function notifyTransactionsChanged(): void {
+  notifyPocketsChanged();
+  DeviceEventEmitter.emit(TRANSACTIONS_CHANGED_EVENT);
+}
+
+export function subscribeTransactionsChanged(listener: () => void): EmitterSubscription {
+  return DeviceEventEmitter.addListener(TRANSACTIONS_CHANGED_EVENT, listener);
+}
 
 const BASE_SELECT = `
   SELECT 
@@ -25,6 +38,11 @@ export async function getAllTransactions(): Promise<Transaction[]> {
   return db.getAllAsync<Transaction>(
     `${BASE_SELECT} ORDER BY t.transaction_date DESC, t.id DESC`
   );
+}
+
+export async function getTransactionById(id: number): Promise<Transaction | null> {
+  const db = await getDatabase();
+  return db.getFirstAsync<Transaction>(`${BASE_SELECT} WHERE t.id = ?`, [id]);
 }
 
 export async function getMonthlyCashflow(): Promise<{
@@ -122,7 +140,49 @@ export async function createTransaction(
     }
   });
 
+  notifyTransactionsChanged();
   return insertedId;
+}
+
+export async function updateTransaction(
+  id: number,
+  input: CreateTransactionInput
+): Promise<void> {
+  const db = await getDatabase();
+  const amount = Math.max(0, Math.round(input.amount));
+  const transactionDate = input.transaction_date || new Date().toISOString();
+
+  await db.withTransactionAsync(async () => {
+    const previous = await db.getFirstAsync<Transaction>(
+      "SELECT * FROM transactions WHERE id = ?",
+      [id]
+    );
+    if (!previous) throw new Error("Transaksi tidak ditemukan");
+
+    if (previous.type === "income") {
+      await db.runAsync("UPDATE pockets SET balance = balance - ? WHERE id = ?", [previous.amount, previous.pocket_id]);
+    } else if (previous.type === "expense") {
+      await db.runAsync("UPDATE pockets SET balance = balance + ? WHERE id = ?", [previous.amount, previous.pocket_id]);
+    } else if (previous.type === "transfer" && previous.target_pocket_id) {
+      await db.runAsync("UPDATE pockets SET balance = balance + ? WHERE id = ?", [previous.amount, previous.pocket_id]);
+      await db.runAsync("UPDATE pockets SET balance = balance - ? WHERE id = ?", [previous.amount, previous.target_pocket_id]);
+    }
+
+    await db.runAsync(
+      `UPDATE transactions SET type = ?, amount = ?, pocket_id = ?, target_pocket_id = ?, category = ?, note = ?, receipt_uri = ?, transaction_date = ? WHERE id = ?`,
+      [input.type, amount, input.pocket_id, input.type === "transfer" ? (input.target_pocket_id ?? null) : null, input.category, input.note?.trim() || null, input.receipt_uri || null, transactionDate, id]
+    );
+
+    if (input.type === "income") {
+      await db.runAsync("UPDATE pockets SET balance = balance + ? WHERE id = ?", [amount, input.pocket_id]);
+    } else if (input.type === "expense") {
+      await db.runAsync("UPDATE pockets SET balance = balance - ? WHERE id = ?", [amount, input.pocket_id]);
+    } else if (input.type === "transfer" && input.target_pocket_id) {
+      await db.runAsync("UPDATE pockets SET balance = balance - ? WHERE id = ?", [amount, input.pocket_id]);
+      await db.runAsync("UPDATE pockets SET balance = balance + ? WHERE id = ?", [amount, input.target_pocket_id]);
+    }
+  });
+  notifyTransactionsChanged();
 }
 
 export async function deleteTransaction(id: number): Promise<void> {
@@ -157,4 +217,5 @@ export async function deleteTransaction(id: number): Promise<void> {
 
     await db.runAsync("DELETE FROM transactions WHERE id = ?", [id]);
   });
+  notifyTransactionsChanged();
 }

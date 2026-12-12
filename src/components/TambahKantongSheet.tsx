@@ -53,6 +53,7 @@ export function TambahKantongSheet({
   const [colorHex, setColorHex] = useState<string>("#118EEA");
   const [bankSheetVisible, setBankSheetVisible] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [modalConfig, setModalConfig] = useState<{
     visible: boolean;
     title: string;
@@ -95,6 +96,7 @@ export function TambahKantongSheet({
 
   useEffect(() => {
     if (visible) {
+      setNameError(null);
       if (initialPocket) {
         setPocketType(initialPocket.type);
         setLogoKey(initialPocket.logo_key);
@@ -113,6 +115,7 @@ export function TambahKantongSheet({
 
   function handleSelectType(type: PocketType) {
     setPocketType(type);
+    setNameError(null);
     if (!isEdit) {
       if (type === "cash") {
         setLogoKey("cash");
@@ -133,20 +136,19 @@ export function TambahKantongSheet({
   function handleSelectProvider(key: LogoKey, label: string, color: string) {
     setLogoKey(key);
     if (!isEdit) {
-      setName(key === "other" || key === "bank" ? "" : label);
+      const nextName = key === "other" || key === "bank" ? "" : label;
+      setName(nextName);
+      if (nextName.trim()) setNameError(null);
     }
     setColorHex(color);
   }
 
   async function handleSave() {
     if (!name.trim()) {
-      showInfoModal(
-        "Nama Kantong Kosong",
-        "Masukkan nama kantong terlebih dahulu.",
-        "primary"
-      );
+      setNameError("Nama kantong wajib diisi");
       return;
     }
+    setNameError(null);
     setSaving(true);
     try {
       if (initialPocket) {
@@ -521,13 +523,24 @@ export function TambahKantongSheet({
                 </TouchableOpacity>
 
                 {logoKey === "bank" && (
-                  <TextInput
-                    value={name}
-                    onChangeText={setName}
-                    placeholder="Tulis nama bank"
-                    placeholderTextColor={Colors.textMuted}
-                    style={tkStyles.customBankInput}
-                  />
+                  <View style={{ gap: 6 }}>
+                    <TextInput
+                      value={name}
+                      onChangeText={(txt) => {
+                        setName(txt);
+                        if (txt.trim()) setNameError(null);
+                      }}
+                      placeholder="Tulis nama bank"
+                      placeholderTextColor={Colors.textMuted}
+                      style={[
+                        tkStyles.customBankInput,
+                        nameError && tkStyles.inputError,
+                      ]}
+                    />
+                    {nameError ? (
+                      <Text style={tkStyles.errorText}>{nameError}</Text>
+                    ) : null}
+                  </View>
                 )}
               </View>
             )}
@@ -546,21 +559,27 @@ export function TambahKantongSheet({
                 </Text>
                 <TextInput
                   value={name}
-                  onChangeText={setName}
+                  onChangeText={(txt) => {
+                    setName(txt);
+                    if (txt.trim()) setNameError(null);
+                  }}
                   placeholder="Contoh: DANA, BCA, Dompet Saku"
                   placeholderTextColor={Colors.textMuted}
                   style={{
                     height: 44,
                     borderRadius: 12,
                     paddingHorizontal: 14,
-                    backgroundColor: Colors.bgSurface,
+                    backgroundColor: nameError ? "#FEF2F2" : Colors.bgSurface,
                     borderWidth: 1,
-                    borderColor: Colors.primary,
+                    borderColor: nameError ? "#EF4444" : Colors.primary,
                     fontFamily: Fonts.semiBold,
                     fontSize: 13,
                     color: Colors.textPrimary,
                   }}
                 />
+                {nameError ? (
+                  <Text style={tkStyles.errorText}>{nameError}</Text>
+                ) : null}
               </View>
             )}
 
@@ -701,6 +720,15 @@ const tkStyles = StyleSheet.create({
     fontFamily: Fonts.semiBold,
     fontSize: 14,
     color: Colors.textPrimary,
+  },
+  inputError: {
+    borderColor: "#EF4444",
+    backgroundColor: "#FEF2F2",
+  },
+  errorText: {
+    fontFamily: Fonts.medium,
+    fontSize: 12,
+    color: "#EF4444",
   },
   customBankInput: {
     height: 48,
