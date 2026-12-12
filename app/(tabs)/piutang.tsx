@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -42,18 +42,21 @@ export default function PiutangScreen() {
   const [detailTarget, setDetailTarget] = useState<Receivable | null>(null);
   const [deleteConfirmTarget, setDeleteConfirmTarget] =
     useState<Receivable | null>(null);
+  const loadVersion = useRef(0);
 
   const loadData = useCallback(async () => {
+    const version = ++loadVersion.current;
     try {
       const [list, summary] = await Promise.all([
         getAllReceivables(),
         getActiveReceivablesSummary(),
       ]);
+      if (version !== loadVersion.current) return;
       setReceivables(list);
       setTotalOutstanding(summary.totalOutstanding);
       setBorrowerCount(summary.borrowerCount);
     } finally {
-      setHasLoaded(true);
+      if (version === loadVersion.current) setHasLoaded(true);
     }
   }, []);
 

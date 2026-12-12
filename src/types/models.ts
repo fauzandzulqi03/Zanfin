@@ -58,6 +58,8 @@ export interface Receivable {
   status: ReceivableStatus;
   note: string | null;
   created_at: string;
+  settled_at?: string | null;
+  origin_transaction_id?: number | null;
   source_pocket_name?: string;
   source_pocket_logo_key?: LogoKey;
 }

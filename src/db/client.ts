@@ -62,7 +62,10 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
         status TEXT NOT NULL DEFAULT 'unpaid',
         note TEXT,
         created_at TEXT NOT NULL,
-        FOREIGN KEY (source_pocket_id) REFERENCES pockets(id) ON DELETE CASCADE
+        settled_at TEXT,
+        origin_transaction_id INTEGER,
+        FOREIGN KEY (source_pocket_id) REFERENCES pockets(id) ON DELETE CASCADE,
+        FOREIGN KEY (origin_transaction_id) REFERENCES transactions(id) ON DELETE SET NULL
       );
 
       CREATE TABLE IF NOT EXISTS categories (
@@ -72,6 +75,16 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
         icon_name TEXT NOT NULL DEFAULT 'circle-ellipsis'
       );
     `);
+
+    const receivableColumns = await db.getAllAsync<{ name: string }>(
+      "PRAGMA table_info(receivables)"
+    );
+    if (!receivableColumns.some((column) => column.name === "settled_at")) {
+      await db.execAsync("ALTER TABLE receivables ADD COLUMN settled_at TEXT");
+    }
+    if (!receivableColumns.some((column) => column.name === "origin_transaction_id")) {
+      await db.execAsync("ALTER TABLE receivables ADD COLUMN origin_transaction_id INTEGER");
+    }
 
     const countRow = await db.getFirstAsync<{ count: number }>(
       "SELECT COUNT(*) as count FROM categories"
@@ -146,6 +159,7 @@ export interface BackupPayload {
     status?: string;
     note?: string | null;
     created_at?: string;
+    settled_at?: string | null;
   }>;
   categories?: Array<{
     id?: number;
@@ -234,8 +248,8 @@ export async function restoreDatabaseData(data: BackupPayload): Promise<void> {
         if (!validPocketIds.has(rec.source_pocket_id)) continue;
         await db.runAsync(
           `INSERT INTO receivables (
-            ${typeof rec.id === "number" ? "id, " : ""}borrower_name, amount, paid_amount, source_pocket_id, due_date, status, note, created_at
-          ) VALUES (${typeof rec.id === "number" ? "?, " : ""}?, ?, ?, ?, ?, ?, ?, ?)`,
+            ${typeof rec.id === "number" ? "id, " : ""}borrower_name, amount, paid_amount, source_pocket_id, due_date, status, note, created_at, settled_at
+          ) VALUES (${typeof rec.id === "number" ? "?, " : ""}?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             ...(typeof rec.id === "number" ? [rec.id] : []),
             rec.borrower_name || "Tanpa Nama",
@@ -246,6 +260,7 @@ export async function restoreDatabaseData(data: BackupPayload): Promise<void> {
             rec.status || "unpaid",
             rec.note ?? null,
             rec.created_at || now,
+            rec.settled_at ?? null,
           ]
         );
       }

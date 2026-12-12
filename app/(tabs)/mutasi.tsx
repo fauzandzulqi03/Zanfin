@@ -74,8 +74,10 @@ export default function MutasiScreen() {
   const [txToEdit, setTxToEdit] = useState<Transaction | null>(null);
   const [editSession, setEditSession] = useState(0);
   const openedVoiceEditId = useRef<number | null>(null);
+  const loadVersion = useRef(0);
 
   const loadData = useCallback(async () => {
+    const version = ++loadVersion.current;
     try {
       const [txList, pocketList, balance, cashflow] = await Promise.all([
         getAllTransactions(),
@@ -83,13 +85,14 @@ export default function MutasiScreen() {
         getTotalBalance(),
         getMonthlyCashflow(),
       ]);
+      if (version !== loadVersion.current) return;
       setTransactions(txList);
       setPockets(pocketList);
       setTotalBalance(balance);
       setMonthlyIncome(cashflow.income);
       setMonthlyExpense(cashflow.expense);
     } finally {
-      setHasLoaded(true);
+      if (version === loadVersion.current) setHasLoaded(true);
     }
   }, []);
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Dimensions, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,7 +23,7 @@ import { POCKET_TYPE_LABELS } from "../../src/constants/providers";
 import { getCategories } from "../../src/db/categories";
 import { getAllPockets, subscribePocketsChanged } from "../../src/db/pockets";
 import { getActiveReceivablesSummary } from "../../src/db/receivables";
-import { getRecentTransactions } from "../../src/db/transactions";
+import { getRecentTransactions, subscribeTransactionsChanged } from "../../src/db/transactions";
 import { Colors, Fonts } from "../../src/theme/tokens";
 import { Pocket, Transaction, TransactionType } from "../../src/types/models";
 import { formatRupiah } from "../../src/utils/format";
@@ -57,6 +57,7 @@ export default function BerandaScreen() {
 
   const [hasLaidOut, setHasLaidOut] = useState(false);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const loadVersion = useRef(0);
 
   useEffect(() => {
     if (hasLaidOut && hasLoadedOnce) {
@@ -65,6 +66,7 @@ export default function BerandaScreen() {
   }, [hasLaidOut, hasLoadedOnce]);
 
   const loadData = useCallback(async () => {
+    const version = ++loadVersion.current;
     try {
       const [name, hidden, recSummary, pocketList, txList] =
         await Promise.all([
@@ -75,6 +77,7 @@ export default function BerandaScreen() {
           getRecentTransactions(5),
           getCategories(),
         ]);
+      if (version !== loadVersion.current) return;
       setUserNameState(name);
       setHideBalanceState(hidden);
       setTotalBalance(pocketList.reduce((total, pocket) => total + pocket.balance, 0));
@@ -82,7 +85,7 @@ export default function BerandaScreen() {
       setPockets(pocketList);
       setRecentTx(txList);
     } finally {
-      setHasLoadedOnce(true);
+      if (version === loadVersion.current) setHasLoadedOnce(true);
     }
   }, []);
 
@@ -93,8 +96,12 @@ export default function BerandaScreen() {
   );
 
   useEffect(() => {
-    const subscription = subscribePocketsChanged(loadData);
-    return () => subscription.remove();
+    const pocketSubscription = subscribePocketsChanged(loadData);
+    const transactionSubscription = subscribeTransactionsChanged(loadData);
+    return () => {
+      pocketSubscription.remove();
+      transactionSubscription.remove();
+    };
   }, [loadData]);
 
   function handleRootLayout() {

@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { getAllPockets } from "../db/pockets";
-import { createReceivable, settleReceivable } from "../db/receivables";
+import { createReceivable, InsufficientBalanceError, settleReceivable } from "../db/receivables";
 import { Colors, Fonts } from "../theme/tokens";
 import { Pocket, Receivable } from "../types/models";
 import {
@@ -107,6 +107,12 @@ export function PinjamkanSheet({
       return;
     }
 
+    const selectedPocket = pockets.find((pocket) => pocket.id === sourcePocketId);
+    if (!selectedPocket || selectedPocket.balance < amount) {
+      showAlert("Saldo tidak cukup", "Saldo tidak mencukupi untuk memberikan pinjaman ini", "danger");
+      return;
+    }
+
     const pocketId = sourcePocketId;
     setSaving(true);
     try {
@@ -119,8 +125,14 @@ export function PinjamkanSheet({
       });
       onSaved();
       onClose();
-    } catch {
-      showAlert("Gagal", "Tidak dapat menyimpan catatan piutang.", "danger");
+    } catch (error) {
+      showAlert(
+        "Gagal",
+        error instanceof InsufficientBalanceError
+          ? "Saldo tidak mencukupi untuk memberikan pinjaman ini"
+          : "Tidak dapat menyimpan catatan piutang.",
+        "danger"
+      );
     } finally {
       setSaving(false);
     }

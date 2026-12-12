@@ -3,8 +3,8 @@ import { Animated, DeviceEventEmitter, Pressable, StyleSheet, Text, View } from 
 import { useRouter } from "expo-router";
 import { Mic } from "lucide-react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
-import { createTransaction, deleteTransaction, getAllTransactions } from "../db/transactions";
-import { createReceivable, deleteReceivable, findActiveReceivableByBorrower, restoreReceivableState, settleReceivable } from "../db/receivables";
+import { createTransaction, deleteTransaction } from "../db/transactions";
+import { createReceivable, deleteReceivable, findActiveReceivableByBorrower, InsufficientBalanceError, restoreReceivableState, settleReceivable } from "../db/receivables";
 import { getAllPockets } from "../db/pockets";
 import { Colors, Fonts } from "../theme/tokens";
 import { parseVoiceTransaction } from "../utils/voiceParser";
@@ -12,9 +12,18 @@ import { formatRupiah } from "../utils/format";
 
 type SpeechSubscription = { remove(): void };
 type SpeechRecognitionModule = {
-  start(options: { lang: string; interimResults: boolean; continuous: boolean; requiresOnDeviceRecognition: boolean }): void;
+  start(options: {
+    lang: string;
+    interimResults: boolean;
+    continuous: boolean;
+    requiresOnDeviceRecognition: boolean;
+    addsPunctuation?: boolean;
+    contextualStrings?: string[];
+  }): void;
   stop(): void;
   requestPermissionsAsync(): Promise<{ granted: boolean }>;
+  getSupportedLocales?(options: { androidRecognitionServicePackage?: string }): Promise<{ locales: Array<string | { locale?: string }> }>;
+  supportsOnDeviceRecognition?(): boolean | Promise<boolean>;
   addListener(eventName: string, listener: (event: any) => void): SpeechSubscription;
 };
 type SavedVoiceResult = {
@@ -106,18 +115,23 @@ export function VoiceTransactionButton() {
           setMessage(`Pelunasan ${formatRupiah(settlement.actualPay)}`);
         }
       } else {
-        const id = await createTransaction({ type: "income", amount: draft.amount, pocket_id: targetPocket.id, category: "Piutang", note: text });
-        setSavedResult({ transactionId: id });
-        setMessage(`Pemasukan ${formatRupiah(draft.amount)}`);
+        setMessage(borrower ? `Piutang aktif ${borrower} tidak ditemukan` : "Nama peminjam belum terbaca");
+        dismissLater();
+        return;
       }
     } else if (draft.intent === "receivable") {
       const borrower = draft.borrower;
       if (!borrower) { setMessage("Nama peminjam belum terbaca"); dismissLater(); return; }
-      const receivableId = await createReceivable({ borrower_name: borrower, amount: draft.amount, source_pocket_id: sourcePocket.id, note: null });
-      const transactions = await getAllTransactions();
-      const transaction = transactions.find((item) => item.type === "expense" && item.amount === draft.amount && item.pocket_id === sourcePocket.id && item.category === "Piutang" && item.note === `Pinjaman - ${borrower}`);
-      if (transaction) setSavedResult({ transactionId: transaction.id, receivableId });
-      setMessage(`Piutang ${formatRupiah(draft.amount)}`);
+      if (sourcePocket.balance < draft.amount) { setMessage("Saldo tidak mencukupi untuk memberikan pinjaman ini"); dismissLater(); return; }
+      try {
+        const created = await createReceivable({ borrower_name: borrower, amount: draft.amount, source_pocket_id: sourcePocket.id, note: null });
+        setSavedResult({ transactionId: created.transactionId, receivableId: created.receivableId });
+        setMessage(`Piutang ${formatRupiah(draft.amount)}`);
+      } catch (error) {
+        setMessage(error instanceof InsufficientBalanceError ? error.message : "Tidak dapat menyimpan catatan piutang");
+        dismissLater();
+        return;
+      }
     } else if (draft.intent === "topup") {
       const explicitSource = pocketAfter(/\bdari\s+(.+?)(?=\s+(?:rp|\d)|$)/);
       const targetPocket = pocketAfter(/\b(?:top\s*up|topup|isi\s+saldo|ngisi\s+saldo|isi)\s+(.+?)(?=\s+(?:dari|rp|\d)|$)/) ?? mentionedPockets.find((pocket) => pocket.id !== explicitSource?.id) ?? nonCashPocket;
@@ -155,12 +169,21 @@ export function VoiceTransactionButton() {
   }
   const nativeSpeechModule = requireOptionalNativeModule("ExpoSpeechRecognition");
   const speechModuleRef = useRef<SpeechRecognitionModule | null>(null);
+  const onDeviceRecognitionRef = useRef(false);
 
   useEffect(() => {
     if (!nativeSpeechModule) return;
     try {
       const { ExpoSpeechRecognitionModule } = require("expo-speech-recognition") as { ExpoSpeechRecognitionModule: SpeechRecognitionModule };
       speechModuleRef.current = ExpoSpeechRecognitionModule;
+      void (async () => {
+        try {
+          const supported = await ExpoSpeechRecognitionModule.supportsOnDeviceRecognition?.();
+          onDeviceRecognitionRef.current = supported === true;
+        } catch {
+          onDeviceRecognitionRef.current = false;
+        }
+      })();
       const subscriptions = [
         ExpoSpeechRecognitionModule.addListener("result", (event) => {
           const text = event.results[0]?.transcript ?? "";
@@ -185,7 +208,14 @@ export function VoiceTransactionButton() {
       transcriptRef.current = ""; setTranscript(""); setMessage(""); setSavedId(null); savedResultRef.current = null;
       const permission = await speechModule.requestPermissionsAsync();
       if (!permission.granted) { showUnavailable("Izin mikrofon atau layanan suara ditolak."); return; }
-      speechModule.start({ lang: "id-ID", interimResults: true, continuous: false, requiresOnDeviceRecognition: false });
+      speechModule.start({
+        lang: "id-ID",
+        interimResults: true,
+        continuous: false,
+        requiresOnDeviceRecognition: onDeviceRecognitionRef.current,
+        addsPunctuation: false,
+        contextualStrings: ["piutang", "hutang", "minjam", "meminjam", "pinjam", "pinjamin", "ngutang", "melunasi", "cicil", "juta", "ribu", "rupiah"],
+      });
     } catch { setRecording(false); showUnavailable("Layanan suara tidak tersedia di perangkat ini."); }
   }
   async function undo() {

@@ -2,6 +2,13 @@ import { Receivable } from "../types/models";
 import { getDatabase } from "./client";
 import { notifyTransactionsChanged } from "./transactions";
 
+export class InsufficientBalanceError extends Error {
+  constructor(message = "Saldo tidak mencukupi untuk memberikan pinjaman ini") {
+    super(message);
+    this.name = "InsufficientBalanceError";
+  }
+}
+
 export async function getAllReceivables(): Promise<Receivable[]> {
   const db = await getDatabase();
   return db.getAllAsync<Receivable>(
@@ -11,7 +18,11 @@ export async function getAllReceivables(): Promise<Receivable[]> {
       p.logo_key AS source_pocket_logo_key
      FROM receivables r
      LEFT JOIN pockets p ON r.source_pocket_id = p.id
-     ORDER BY r.created_at DESC, r.id DESC`
+     ORDER BY
+       CASE WHEN r.status = 'paid' THEN 0 ELSE 1 END,
+       CASE WHEN r.status = 'paid' THEN COALESCE(r.settled_at, r.created_at) END DESC,
+       r.created_at DESC,
+       r.id DESC`
   );
 }
 
@@ -56,13 +67,27 @@ export interface CreateReceivableInput {
   note?: string | null;
 }
 
+export interface CreateReceivableResult {
+  receivableId: number;
+  transactionId: number;
+}
+
 export async function createReceivable(
   input: CreateReceivableInput
-): Promise<number> {
+): Promise<CreateReceivableResult> {
   const db = await getDatabase();
   const now = new Date().toISOString();
   const amount = Math.max(0, Math.round(input.amount));
-  let insertedId = 0;
+  let receivableId = 0;
+  let transactionId = 0;
+
+  const pocket = await db.getFirstAsync<{ balance: number }>(
+    "SELECT balance FROM pockets WHERE id = ?",
+    [input.source_pocket_id]
+  );
+  if (!pocket || pocket.balance < amount) {
+    throw new InsufficientBalanceError();
+  }
 
   await db.withTransactionAsync(async () => {
     const res = await db.runAsync(
@@ -78,7 +103,7 @@ export async function createReceivable(
         now,
       ]
     );
-    insertedId = res.lastInsertRowId;
+    receivableId = res.lastInsertRowId;
 
     // Deduct from source pocket & record in transactions for full audit trail
     await db.runAsync(
@@ -92,7 +117,7 @@ export async function createReceivable(
     const nextNum = (countRow?.maxId ?? 0) + 1;
     const refCode = `ZNF-${String(nextNum).padStart(4, "0")}`;
 
-    await db.runAsync(
+    const transaction = await db.runAsync(
       `INSERT INTO transactions
         (ref_code, type, amount, pocket_id, target_pocket_id, category, note, receipt_uri, transaction_date, created_at)
        VALUES (?, 'expense', ?, ?, NULL, 'Piutang', ?, NULL, ?, ?)`,
@@ -105,10 +130,15 @@ export async function createReceivable(
         now,
       ]
     );
+    transactionId = transaction.lastInsertRowId;
+    await db.runAsync(
+      "UPDATE receivables SET origin_transaction_id = ? WHERE id = ?",
+      [transactionId, receivableId]
+    );
   });
 
   notifyTransactionsChanged();
-  return insertedId;
+  return { receivableId, transactionId };
 }
 
 export interface SettleReceivableInput {
@@ -144,10 +174,11 @@ export async function settleReceivable(
 
     const newPaid = item.paid_amount + actualPay;
     const newStatus = newPaid >= item.amount ? "paid" : "partial";
+    const settledAt = newStatus === "paid" ? now : null;
 
     await db.runAsync(
-      "UPDATE receivables SET paid_amount = ?, status = ? WHERE id = ?",
-      [newPaid, newStatus, item.id]
+      "UPDATE receivables SET paid_amount = ?, status = ?, settled_at = ? WHERE id = ?",
+      [newPaid, newStatus, settledAt, item.id]
     );
 
     await db.runAsync(
@@ -196,9 +227,10 @@ export async function restoreReceivableState(
 ): Promise<void> {
   const db = await getDatabase();
   await db.runAsync(
-    "UPDATE receivables SET paid_amount = ?, status = ? WHERE id = ?",
-    [input.previous_paid_amount, input.previous_status, input.receivable_id]
+    "UPDATE receivables SET paid_amount = ?, status = ?, settled_at = CASE WHEN ? = 'paid' THEN settled_at ELSE NULL END WHERE id = ?",
+    [input.previous_paid_amount, input.previous_status, input.previous_status, input.receivable_id]
   );
+  notifyTransactionsChanged();
 }
 
 export async function deleteReceivable(id: number): Promise<void> {

@@ -43,7 +43,8 @@
         "expo-speech-recognition",
         {
           "microphonePermission": "Izinkan Zanfin memakai mikrofon untuk mencatat transaksi suara.",
-          "speechRecognitionPermission": "Izinkan Zanfin mengenali suara untuk mencatat transaksi."
+          "speechRecognitionPermission": "Izinkan Zanfin mengenali suara untuk mencatat transaksi.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
         }
       ],
       [
