@@ -1,4 +1,5 @@
+* linguist-vendored
+app/** linguist-vendored=false
+src/** linguist-vendored=false
 *.html linguist-detectable=false
-dist/** linguist-vendored
-web-build/** linguist-vendored
-.expo/** linguist-vendored
+*.htm linguist-detectable=false
