@@ -32,7 +32,7 @@
 | **Pemasukan** | *"Terima gaji 3 juta masuk BCA"* |
 | **Transfer / Top Up** | *"Top up Dana 100 ribu"* / *"Pindahin 200 ribu dari BCA ke GoPay"* |
 | **Tarik Tunai** | *"Tarik tunai GoPay 150 ribu"* |
-| **Piutang Baru** | *"Ratu minjam 500 ribu"* / *"Kasbon Budi 100 ribu"* |
+| **Piutang Baru** | *"Ratu minjam 500 ribu"* |
 | **Pelunasan Piutang** | *"Ratu bayar hutang 250 ribu"* / *"Ratu lunasin utangnya"* |
 
 ---
