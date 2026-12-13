@@ -48,9 +48,12 @@ export interface Transaction {
 
 export type ReceivableStatus = "unpaid" | "partial" | "paid";
 
+export type DebtKind = "receivable" | "personal_debt";
+
 export interface Receivable {
   id: number;
   borrower_name: string;
+  kind?: DebtKind;
   amount: number;
   paid_amount: number;
   source_pocket_id: number;

@@ -64,6 +64,7 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
         created_at TEXT NOT NULL,
         settled_at TEXT,
         origin_transaction_id INTEGER,
+        kind TEXT NOT NULL DEFAULT 'receivable',
         FOREIGN KEY (source_pocket_id) REFERENCES pockets(id) ON DELETE CASCADE,
         FOREIGN KEY (origin_transaction_id) REFERENCES transactions(id) ON DELETE SET NULL
       );
@@ -84,6 +85,9 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
     }
     if (!receivableColumns.some((column) => column.name === "origin_transaction_id")) {
       await db.execAsync("ALTER TABLE receivables ADD COLUMN origin_transaction_id INTEGER");
+    }
+    if (!receivableColumns.some((column) => column.name === "kind")) {
+      await db.execAsync("ALTER TABLE receivables ADD COLUMN kind TEXT NOT NULL DEFAULT 'receivable'");
     }
 
     const countRow = await db.getFirstAsync<{ count: number }>(
@@ -160,6 +164,7 @@ export interface BackupPayload {
     note?: string | null;
     created_at?: string;
     settled_at?: string | null;
+    kind?: "receivable" | "personal_debt";
   }>;
   categories?: Array<{
     id?: number;
@@ -248,8 +253,8 @@ export async function restoreDatabaseData(data: BackupPayload): Promise<void> {
         if (!validPocketIds.has(rec.source_pocket_id)) continue;
         await db.runAsync(
           `INSERT INTO receivables (
-            ${typeof rec.id === "number" ? "id, " : ""}borrower_name, amount, paid_amount, source_pocket_id, due_date, status, note, created_at, settled_at
-          ) VALUES (${typeof rec.id === "number" ? "?, " : ""}?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ${typeof rec.id === "number" ? "id, " : ""}borrower_name, amount, paid_amount, source_pocket_id, due_date, status, note, created_at, settled_at, kind
+          ) VALUES (${typeof rec.id === "number" ? "?, " : ""}?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             ...(typeof rec.id === "number" ? [rec.id] : []),
             rec.borrower_name || "Tanpa Nama",
@@ -261,6 +266,7 @@ export async function restoreDatabaseData(data: BackupPayload): Promise<void> {
             rec.note ?? null,
             rec.created_at || now,
             rec.settled_at ?? null,
+            rec.kind === "personal_debt" ? "personal_debt" : "receivable",
           ]
         );
       }

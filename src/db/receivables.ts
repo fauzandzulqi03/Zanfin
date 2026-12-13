@@ -39,7 +39,7 @@ export async function getActiveReceivablesSummary(): Promise<{
       SUM(amount - paid_amount) as total,
       COUNT(*) as cnt
      FROM receivables
-     WHERE status != 'paid'`
+     WHERE status != 'paid' AND COALESCE(kind, 'receivable') = 'receivable'`
   );
   return {
     totalOutstanding: Math.max(0, row?.total ?? 0),
@@ -53,7 +53,7 @@ const normalizeBorrowerName = (value: string) => value.trim().toLowerCase().repl
 export async function findActiveReceivableByBorrower(borrower: string): Promise<Receivable | null> {
   const normalized = normalizeBorrowerName(borrower);
   if (!normalized) return null;
-  const active = (await getAllReceivables()).filter((item) => item.status !== "paid");
+  const active = (await getAllReceivables()).filter((item) => item.status !== "paid" && (item.kind ?? "receivable") === "receivable");
   return active.find((item) => normalizeBorrowerName(item.borrower_name) === normalized)
     ?? active.find((item) => normalizeBorrowerName(item.borrower_name) === "teman" && normalizeBorrowerName(item.note ?? "").includes(normalized))
     ?? null;
@@ -80,7 +80,7 @@ export async function createReceivable(
   const amount = Math.max(0, Math.round(input.amount));
   let receivableId = 0;
   let transactionId = 0;
-
+ 
   const pocket = await db.getFirstAsync<{ balance: number }>(
     "SELECT balance FROM pockets WHERE id = ?",
     [input.source_pocket_id]
@@ -92,8 +92,8 @@ export async function createReceivable(
   await db.withTransactionAsync(async () => {
     const res = await db.runAsync(
       `INSERT INTO receivables 
-        (borrower_name, amount, paid_amount, source_pocket_id, due_date, status, note, created_at)
-       VALUES (?, ?, 0, ?, ?, 'unpaid', ?, ?)`,
+        (borrower_name, amount, paid_amount, source_pocket_id, due_date, status, note, created_at, kind)
+       VALUES (?, ?, 0, ?, ?, 'unpaid', ?, ?, 'receivable')`,
       [
         input.borrower_name.trim(),
         amount,
@@ -105,7 +105,6 @@ export async function createReceivable(
     );
     receivableId = res.lastInsertRowId;
 
-    // Deduct from source pocket & record in transactions for full audit trail
     await db.runAsync(
       "UPDATE pockets SET balance = balance - ? WHERE id = ?",
       [amount, input.source_pocket_id]
@@ -120,12 +119,14 @@ export async function createReceivable(
     const transaction = await db.runAsync(
       `INSERT INTO transactions
         (ref_code, type, amount, pocket_id, target_pocket_id, category, note, receipt_uri, transaction_date, created_at)
-       VALUES (?, 'expense', ?, ?, NULL, 'Piutang', ?, NULL, ?, ?)`,
+       VALUES (?, ?, ?, ?, NULL, ?, ?, NULL, ?, ?)`,
       [
         refCode,
+        "expense",
         amount,
         input.source_pocket_id,
-        `Pinjaman - ${input.borrower_name.trim()}`,
+        "Piutang",
+        `Pinjaman kepada - ${input.borrower_name.trim()}`, 
         now,
         now,
       ]
@@ -171,7 +172,6 @@ export async function settleReceivable(
     const remaining = Math.max(0, item.amount - item.paid_amount);
     const actualPay = Math.min(remaining, Math.max(0, Math.round(input.pay_amount)));
     if (actualPay <= 0) return;
-
     const newPaid = item.paid_amount + actualPay;
     const newStatus = newPaid >= item.amount ? "paid" : "partial";
     const settledAt = newStatus === "paid" ? now : null;
@@ -195,12 +195,14 @@ export async function settleReceivable(
     const transaction = await db.runAsync(
       `INSERT INTO transactions
         (ref_code, type, amount, pocket_id, target_pocket_id, category, note, receipt_uri, transaction_date, created_at)
-       VALUES (?, 'income', ?, ?, NULL, 'Piutang', ?, NULL, ?, ?)`,
+       VALUES (?, ?, ?, ?, NULL, ?, ?, NULL, ?, ?)`,
       [
         refCode,
+        "income",
         actualPay,
         input.target_pocket_id,
-        `Pelunasan - ${item.borrower_name}`,
+        "Piutang",
+        `Pelunasan dari - ${item.borrower_name}`, 
         now,
         now,
       ]

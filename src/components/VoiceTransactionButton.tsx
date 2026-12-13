@@ -74,7 +74,7 @@ export function VoiceTransactionButton() {
   async function save(text: string) {
     if (!text.trim() || savedResultRef.current !== null) return;
     const draft = parseVoiceTransaction(text);
-    if (draft.amount <= 0) { setMessage("Nominal belum terbaca"); dismissLater(); return; }
+    if (draft.amount <= 0 && draft.intent !== "receivable_repayment") { setMessage("Nominal belum terbaca"); dismissLater(); return; }
     const pockets = await getAllPockets();
     if (!pockets[0]) { setMessage("Buat kantong terlebih dahulu sebelum mencatat suara"); dismissLater(); return; }
     const lower = text.toLowerCase();
@@ -89,8 +89,13 @@ export function VoiceTransactionButton() {
       const fragment = normalizePocketText(lower.match(pattern)?.[1] ?? "");
       return pockets.find((pocket) => fragment.includes(normalizePocketText(pocket.name)));
     };
+    const ensureTransferBalance = (fromPocket: typeof cashPocket) => {
+      if (fromPocket.balance < draft.amount) { setMessage("Saldo tidak mencukupi untuk transfer ini"); dismissLater(); return false; }
+      return true;
+    };
     const createTransfer = async (fromPocket: typeof cashPocket, toPocket: typeof cashPocket, category = "Transfer") => {
       if (fromPocket.id === toPocket.id) { setMessage("Kantong asal dan tujuan harus berbeda"); dismissLater(); return false; }
+      if (!ensureTransferBalance(fromPocket)) return false;
       const id = await createTransaction({ type: "transfer", amount: draft.amount, pocket_id: fromPocket.id, target_pocket_id: toPocket.id, category, note: text });
       setSavedResult({ transactionId: id });
       setMessage(`Transfer ${formatRupiah(draft.amount)}`);
@@ -102,7 +107,9 @@ export function VoiceTransactionButton() {
       const targetPocket = pocketAfter(/\b(?:pakai|pake|lewat|via|ke|masuk)\s+(.+?)(?=\s+(?:rp|\d)|$)/) ?? cashPocket;
       const active = borrower ? await findActiveReceivableByBorrower(borrower) : null;
       if (active) {
-        const settlement = await settleReceivable({ receivable_id: active.id, pay_amount: draft.amount, target_pocket_id: targetPocket.id });
+        const remaining = Math.max(0, active.amount - active.paid_amount);
+        const payAmount = draft.amount > 0 ? draft.amount : remaining;
+        const settlement = await settleReceivable({ receivable_id: active.id, pay_amount: payAmount, target_pocket_id: targetPocket.id });
         if (settlement) {
           setSavedResult({
             transactionId: settlement.transactionId,
@@ -156,7 +163,7 @@ export function VoiceTransactionButton() {
       if (!targetPocket) { setMessage("Sebutkan kantong tujuan setor tunai"); dismissLater(); return; }
       await createTransfer(cashPocket, targetPocket, "Setor Tunai");
     } else if (draft.type === "transfer") {
-      const fromPocket = pocketAfter(/\bdari\s+(.+?)(?=\s+ke\s|$)/) ?? mentionedPockets[0] ?? cashPocket;
+      const fromPocket = pocketAfter(/\bdari\s+(.+?)(?=\s+ke\s|\s+(?:rp|\d)|$)/) ?? mentionedPockets[0] ?? cashPocket;
       const toPocket = pocketAfter(/\bke\s+(.+?)(?=\s+(?:rp|\d)|$)/) ?? mentionedPockets.find((pocket) => pocket.id !== fromPocket.id);
       if (!toPocket) { setMessage("Sebutkan kantong asal dan tujuan transfer"); dismissLater(); return; }
       await createTransfer(fromPocket, toPocket);
@@ -214,7 +221,13 @@ export function VoiceTransactionButton() {
         continuous: false,
         requiresOnDeviceRecognition: onDeviceRecognitionRef.current,
         addsPunctuation: false,
-        contextualStrings: ["piutang", "hutang", "minjam", "meminjam", "pinjam", "pinjamin", "ngutang", "melunasi", "cicil", "juta", "ribu", "rupiah"],
+        contextualStrings: [
+          "piutang", "hutang", "utang", "minjam", "meminjam", "pinjem", "pinjemin", "pinjamin", "kasih pinjam", "ngasih pinjam", "ngutang", "kasbon", "ngebon", "talangin", "nalangin", "dipinjam", "dipinjem",
+          "bayar hutang", "bayarin", "lunasin", "melunasi", "pelunasan", "cicil", "nyicil", "balikin", "balikkin", "ngembaliin", "mengembalikan", "gantiin", "transfer balik",
+          "transfer", "tf", "mindahin", "pindahin", "memindahkan", "pindah saldo", "pindah dana", "geser", "geser saldo", "oper ke", "kirim ke",
+          "top up", "topup", "isi saldo", "ngisi saldo", "isi dompet", "setor tunai", "tarik tunai", "tarik saldo", "narik", "cairin", "mencairkan",
+          "Dana", "GoPay", "OVO", "ShopeePay", "BCA", "BRI", "Mandiri", "Seabank", "Jago", "Tunai", "juta", "ribu", "rupiah",
+        ],
       });
     } catch { setRecording(false); showUnavailable("Layanan suara tidak tersedia di perangkat ini."); }
   }

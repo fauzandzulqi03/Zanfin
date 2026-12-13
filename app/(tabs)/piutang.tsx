@@ -77,7 +77,8 @@ export default function PiutangScreen() {
     setRefreshing(false);
   }
 
-  const filteredList = receivables.filter((item) =>
+  const currentItems = receivables.filter((item) => (item.kind ?? "receivable") === "receivable");
+  const filteredList = currentItems.filter((item) =>
     activeTab === "unpaid" ? item.status !== "paid" : item.status === "paid"
   );
 
