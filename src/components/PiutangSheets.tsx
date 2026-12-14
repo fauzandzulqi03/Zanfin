@@ -220,7 +220,7 @@ export function PinjamkanSheet({
             {/* Nominal */}
             <View
               style={{
-                backgroundColor: amountError ? "#FEF2F2" : Colors.bgCanvas,
+                backgroundColor: Colors.bgCanvas,
                 borderWidth: 1,
                 borderColor: amountError ? "#EF4444" : Colors.borderDefault,
                 borderRadius: 18,
@@ -337,7 +337,7 @@ export function PinjamkanSheet({
                   height: 44,
                   borderRadius: 12,
                   paddingHorizontal: 14,
-                  backgroundColor: nameError ? "#FEF2F2" : Colors.bgCanvas,
+                  backgroundColor: Colors.bgCanvas,
                   borderWidth: 1,
                   borderColor: nameError ? "#EF4444" : Colors.borderDefault,
                   fontFamily: Fonts.semiBold,
@@ -382,9 +382,7 @@ export function PinjamkanSheet({
                         borderRadius: 14,
                         backgroundColor: selected
                           ? Colors.accentSoft
-                          : pocketError
-                            ? "#FEF2F2"
-                            : Colors.bgSurface,
+                          : Colors.bgSurface,
                         borderWidth: selected ? 1.5 : 1,
                         borderColor: selected
                           ? Colors.accent
@@ -773,7 +771,7 @@ export function TerimaPelunasanSheet({
             {/* Nominal Pelunasan */}
             <View
               style={{
-                backgroundColor: amountError ? "#FEF2F2" : Colors.bgCanvas,
+                backgroundColor: Colors.bgCanvas,
                 borderWidth: 1,
                 borderColor: amountError ? "#EF4444" : Colors.borderDefault,
                 borderRadius: 16,
@@ -871,9 +869,7 @@ export function TerimaPelunasanSheet({
                         borderRadius: 14,
                         backgroundColor: selected
                           ? Colors.accentSoft
-                          : pocketError
-                            ? "#FEF2F2"
-                            : Colors.bgSurface,
+                          : Colors.bgSurface,
                         borderWidth: selected ? 1.5 : 1,
                         borderColor: selected
                           ? Colors.accent

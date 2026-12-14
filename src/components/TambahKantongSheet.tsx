@@ -569,7 +569,7 @@ export function TambahKantongSheet({
                     height: 44,
                     borderRadius: 12,
                     paddingHorizontal: 14,
-                    backgroundColor: nameError ? "#FEF2F2" : Colors.bgSurface,
+                    backgroundColor: Colors.bgSurface,
                     borderWidth: 1,
                     borderColor: nameError ? "#EF4444" : Colors.primary,
                     fontFamily: Fonts.semiBold,
@@ -723,7 +723,6 @@ const tkStyles = StyleSheet.create({
   },
   inputError: {
     borderColor: "#EF4444",
-    backgroundColor: "#FEF2F2",
   },
   errorText: {
     fontFamily: Fonts.medium,

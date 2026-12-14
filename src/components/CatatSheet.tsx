@@ -530,7 +530,7 @@ function CatatSheetForm({
             {/* Amount Display Section */}
             <View
               style={{
-                backgroundColor: amountError ? "#FEF2F2" : Colors.bgCanvas,
+                backgroundColor: Colors.bgCanvas,
                 borderWidth: 1,
                 borderColor: amountError ? "#EF4444" : Colors.borderDefault,
                 borderRadius: 18,
@@ -676,9 +676,7 @@ function CatatSheetForm({
                         borderRadius: 14,
                         backgroundColor: selected
                           ? Colors.accentSoft
-                          : pocketError
-                            ? "#FEF2F2"
-                            : Colors.bgSurface,
+                          : Colors.bgSurface,
                         borderWidth: selected ? 1.5 : 1,
                         borderColor: selected
                           ? Colors.accent
@@ -757,9 +755,7 @@ function CatatSheetForm({
                           opacity: disabled ? 0.45 : 1,
                           backgroundColor: selected
                             ? Colors.accentSoft
-                            : targetPocketError
-                              ? "#FEF2F2"
-                              : Colors.bgSurface,
+                            : Colors.bgSurface,
                           borderWidth: selected ? 1.5 : 1,
                           borderColor: selected
                             ? Colors.accent
