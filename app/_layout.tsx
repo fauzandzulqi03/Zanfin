@@ -88,6 +88,10 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ animation: "none" }} />
         <Stack.Screen name="onboarding" options={{ animation: "none" }} />
         <Stack.Screen
+          name="mutasi"
+          options={{ animation: "slide_from_right" }}
+        />
+        <Stack.Screen
           name="settings"
           options={{ animation: "slide_from_right" }}
         />

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Tabs } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Home, ReceiptText, Users, Wallet } from "lucide-react-native";
+import { ChartColumn, Home, Users, Wallet } from "lucide-react-native";
 import { VoiceTransactionButton } from "../../src/components/VoiceTransactionButton";
 import { Colors, Fonts } from "../../src/theme/tokens";
 
@@ -139,7 +139,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: "Beranda", tabBarIcon: ({ color, focused }) => <Home size={20} color={color} strokeWidth={focused ? 2.4 : 1.9} /> }} />
       <Tabs.Screen name="kantong" options={{ title: "Kantong", tabBarIcon: ({ color, focused }) => <Wallet size={20} color={color} strokeWidth={focused ? 2.4 : 1.9} /> }} />
       <Tabs.Screen name="piutang" options={{ title: "Piutang", tabBarIcon: ({ color, focused }) => <Users size={20} color={color} strokeWidth={focused ? 2.4 : 1.9} /> }} />
-      <Tabs.Screen name="mutasi" options={{ title: "Riwayat", tabBarIcon: ({ color, focused }) => <ReceiptText size={20} color={color} strokeWidth={focused ? 2.4 : 1.9} /> }} />
+      <Tabs.Screen name="statistik" options={{ title: "Statistik", tabBarIcon: ({ color, focused }) => <ChartColumn size={20} color={color} strokeWidth={focused ? 2.4 : 1.9} /> }} />
     </Tabs>
   );
 }

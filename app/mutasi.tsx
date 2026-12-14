@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AppState,
+  DeviceEventEmitter,
   Image,
   Modal,
   Pressable,
@@ -10,48 +12,57 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  DeviceEventEmitter,
 } from "react-native";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Pencil, Search, Trash2, X } from "lucide-react-native";
-import { CatatSheet } from "../../src/components/CatatSheet";
-import { ConfirmModal } from "../../src/components/ConfirmModal";
-import { DatePickerModal, isSameDay } from "../../src/components/DatePickerModal";
-import { DigitalWalletCard } from "../../src/components/DigitalWalletCard";
+import {
+  ArrowDownLeft,
+  ArrowLeft,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Pencil,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react-native";
+import { CatatSheet } from "../src/components/CatatSheet";
+import { ConfirmModal } from "../src/components/ConfirmModal";
+import { DatePickerModal, isSameDay } from "../src/components/DatePickerModal";
+import { DigitalWalletCard } from "../src/components/DigitalWalletCard";
 import {
   parseCategories,
   TransactionItem,
-} from "../../src/components/TransactionItem";
-import { getAllPockets, getTotalBalance } from "../../src/db/pockets";
+} from "../src/components/TransactionItem";
+import { getAllPockets, getTotalBalance } from "../src/db/pockets";
 import {
   deleteTransaction,
   getAllTransactions,
   getMonthlyCashflow,
   subscribeTransactionsChanged,
-} from "../../src/db/transactions";
-import { Colors, Fonts } from "../../src/theme/tokens";
-import { Pocket, Transaction } from "../../src/types/models";
+} from "../src/db/transactions";
+import { Colors, Fonts } from "../src/theme/tokens";
+import { Pocket, Transaction } from "../src/types/models";
 import {
-  calculateMonthlySafeLimit,
   formatDateShort,
   formatFilterDateLabel,
   formatRupiah,
   formatTime,
   getDateGroupLabel,
-} from "../../src/utils/format";
+} from "../src/utils/format";
 
-type FilterType = "all" | "income" | "expense" | "transfer" | "piutang";
+type FilterType = "all" | "income" | "expense" | "piutang" | "transfer";
 
 const TYPE_OPTIONS: { key: FilterType; label: string }[] = [
   { key: "all", label: "Semua Jenis" },
-  { key: "income", label: "Masuk" },
-  { key: "expense", label: "Keluar" },
-  { key: "transfer", label: "Transfer" },
+  { key: "income", label: "Pemasukan" },
+  { key: "expense", label: "Pengeluaran" },
   { key: "piutang", label: "Piutang" },
+  { key: "transfer", label: "Transfer" },
 ];
 
 export default function MutasiScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { editTransactionId } = useLocalSearchParams<{ editTransactionId?: string }>();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -59,6 +70,7 @@ export default function MutasiScreen() {
   const [totalBalance, setTotalBalance] = useState(0);
   const [monthlyIncome, setMonthlyIncome] = useState(0);
   const [monthlyExpense, setMonthlyExpense] = useState(0);
+  const [nowDate, setNowDate] = useState(() => new Date());
   const [hasLoaded, setHasLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [txToDelete, setTxToDelete] = useState<Transaction | null>(null);
@@ -91,6 +103,7 @@ export default function MutasiScreen() {
       setTotalBalance(balance);
       setMonthlyIncome(cashflow.income);
       setMonthlyExpense(cashflow.expense);
+      setNowDate(new Date());
     } finally {
       if (version === loadVersion.current) setHasLoaded(true);
     }
@@ -107,14 +120,26 @@ export default function MutasiScreen() {
     return () => subscription.remove();
   }, [loadData]);
 
-  const openVoiceEdit = useCallback((transactionId: number) => {
-    const transaction = transactions.find((item) => item.id === transactionId);
-    if (!transaction) return;
-    openedVoiceEditId.current = transactionId;
-    setSelectedTx(null);
-    setTxToEdit(transaction);
-    setEditSession((value) => value + 1);
-  }, [transactions]);
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        loadData();
+      }
+    });
+    return () => subscription.remove();
+  }, [loadData]);
+
+  const openVoiceEdit = useCallback(
+    (transactionId: number) => {
+      const transaction = transactions.find((item) => item.id === transactionId);
+      if (!transaction) return;
+      openedVoiceEditId.current = transactionId;
+      setSelectedTx(null);
+      setTxToEdit(transaction);
+      setEditSession((value) => value + 1);
+    },
+    [transactions]
+  );
 
   React.useEffect(() => {
     if (!editTransactionId) return;
@@ -124,9 +149,12 @@ export default function MutasiScreen() {
   }, [editTransactionId, openVoiceEdit]);
 
   React.useEffect(() => {
-    const subscription = DeviceEventEmitter.addListener("OPEN_EDIT_TRANSACTION", (transactionId: number) => {
-      openVoiceEdit(Number(transactionId));
-    });
+    const subscription = DeviceEventEmitter.addListener(
+      "OPEN_EDIT_TRANSACTION",
+      (transactionId: number) => {
+        openVoiceEdit(Number(transactionId));
+      }
+    );
     return () => subscription.remove();
   }, [openVoiceEdit]);
 
@@ -203,18 +231,18 @@ export default function MutasiScreen() {
     loadData();
   }
 
-  const safeLimit = useMemo(
-    () => calculateMonthlySafeLimit(transactions, totalBalance),
-    [transactions, totalBalance]
-  );
-  const sisaBatas = Math.max(safeLimit.idealMonthlyLimit - monthlyExpense, 0);
-  const now = new Date();
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const daysRemainingInMonth = Math.max(daysInMonth - now.getDate() + 1, 1);
+  const sisaBatas = Math.max(0, Math.round(totalBalance * 0.8));
+  const daysInMonth = new Date(
+    nowDate.getFullYear(),
+    nowDate.getMonth() + 1,
+    0
+  ).getDate();
+  const daysRemainingInMonth = Math.max(daysInMonth - nowDate.getDate() + 1, 1);
   const dailyAllowance = Math.round(sisaBatas / Math.max(daysRemainingInMonth, 1));
+  const totalSafeCapacity = sisaBatas + monthlyExpense;
   const usagePercent =
-    safeLimit.idealMonthlyLimit > 0
-      ? (monthlyExpense / safeLimit.idealMonthlyLimit) * 100
+    totalSafeCapacity > 0
+      ? (monthlyExpense / totalSafeCapacity) * 100
       : monthlyExpense > 0
       ? 100
       : 0;
@@ -263,11 +291,11 @@ export default function MutasiScreen() {
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 16,
-          paddingBottom: 120,
+          paddingBottom: Math.max(insets.bottom + 24, 40),
           gap: 14,
         }}
       >
-        {/* Header */}
+        {/* Header with Back Arrow */}
         <View
           style={{
             flexDirection: "row",
@@ -275,20 +303,44 @@ export default function MutasiScreen() {
             alignItems: "center",
           }}
         >
-          <Text
-            numberOfLines={1}
-            ellipsizeMode="tail"
+          <View
             style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
               flex: 1,
               marginRight: 12,
-              fontFamily: Fonts.bold,
-              fontSize: 22,
-              letterSpacing: -0.4,
-              color: Colors.textPrimary,
             }}
           >
-            Riwayat Transaksi
-          </Text>
+            <Pressable
+              onPress={() => {
+                if (router.canGoBack()) {
+                  router.back();
+                } else {
+                  router.replace("/(tabs)");
+                }
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Kembali"
+              style={mutasiStyles.backBtn}
+            >
+              <ArrowLeft size={18} color={Colors.textPrimary} strokeWidth={2} />
+            </Pressable>
+
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={{
+                flex: 1,
+                fontFamily: Fonts.bold,
+                fontSize: 22,
+                letterSpacing: -0.4,
+                color: Colors.textPrimary,
+              }}
+            >
+              Riwayat Transaksi
+            </Text>
+          </View>
 
           <TouchableOpacity
             activeOpacity={0.75}
@@ -370,7 +422,7 @@ export default function MutasiScreen() {
               style={{
                 fontFamily: Fonts.medium,
                 fontSize: 12.5,
-                color: "#94A3B8",
+                color: Colors.textOnDarkMuted,
               }}
             >
               Sisa Batas Aman
@@ -422,7 +474,7 @@ export default function MutasiScreen() {
               alignItems: "center",
             }}
           >
-            {/* Kolom Kiri: Masuk */}
+            {/* Kolom Kiri: Pemasukan */}
             <View
               style={{
                 flex: 1,
@@ -441,7 +493,7 @@ export default function MutasiScreen() {
                     color: "#94A3B8",
                   }}
                 >
-                  Masuk
+                  Pemasukan
                 </Text>
                 <Text
                   numberOfLines={1}
@@ -468,7 +520,7 @@ export default function MutasiScreen() {
               }}
             />
 
-            {/* Kolom Kanan: Keluar */}
+            {/* Kolom Kanan: Pengeluaran */}
             <View
               style={{
                 flex: 1,
@@ -487,7 +539,7 @@ export default function MutasiScreen() {
                     color: "#94A3B8",
                   }}
                 >
-                  Keluar
+                  Pengeluaran
                 </Text>
                 <Text
                   numberOfLines={1}
@@ -913,7 +965,11 @@ export default function MutasiScreen() {
                       : Colors.expense,
                 }}
               >
-                {selectedTx.type === "income" ? "+ " : selectedTx.type === "expense" ? "- " : ""}
+                {selectedTx.type === "income"
+                  ? "+ "
+                  : selectedTx.type === "expense"
+                  ? "- "
+                  : ""}
                 {formatRupiah(selectedTx.amount)}
               </Text>
 
@@ -967,21 +1023,54 @@ export default function MutasiScreen() {
                     ))}
                   </View>
                 </View>
-                <Text style={{ fontFamily: Fonts.regular, fontSize: 13, color: Colors.textSecondary }}>
-                  Kantong: <Text style={{ fontFamily: Fonts.semiBold, color: Colors.textPrimary }}>
+                <Text
+                  style={{
+                    fontFamily: Fonts.regular,
+                    fontSize: 13,
+                    color: Colors.textSecondary,
+                  }}
+                >
+                  Kantong:{" "}
+                  <Text
+                    style={{ fontFamily: Fonts.semiBold, color: Colors.textPrimary }}
+                  >
                     {selectedTx.type === "transfer"
                       ? `${selectedTx.pocket_name} → ${selectedTx.target_pocket_name}`
                       : selectedTx.pocket_name}
                   </Text>
                 </Text>
-                <Text style={{ fontFamily: Fonts.regular, fontSize: 13, color: Colors.textSecondary }}>
-                  Waktu: <Text style={{ fontFamily: Fonts.semiBold, color: Colors.textPrimary }}>
-                    {formatDateShort(selectedTx.transaction_date)}, {formatTime(selectedTx.transaction_date)}
+                <Text
+                  style={{
+                    fontFamily: Fonts.regular,
+                    fontSize: 13,
+                    color: Colors.textSecondary,
+                  }}
+                >
+                  Waktu:{" "}
+                  <Text
+                    style={{ fontFamily: Fonts.semiBold, color: Colors.textPrimary }}
+                  >
+                    {formatDateShort(selectedTx.transaction_date)},{" "}
+                    {formatTime(selectedTx.transaction_date)}
                   </Text>
                 </Text>
                 {selectedTx.note?.trim() ? (
-                  <Text style={{ fontFamily: Fonts.regular, fontSize: 13, color: Colors.textSecondary }}>
-                    Catatan: <Text style={{ fontFamily: Fonts.semiBold, color: Colors.textPrimary }}>{selectedTx.note.trim()}</Text>
+                  <Text
+                    style={{
+                      fontFamily: Fonts.regular,
+                      fontSize: 13,
+                      color: Colors.textSecondary,
+                    }}
+                  >
+                    Catatan:{" "}
+                    <Text
+                      style={{
+                        fontFamily: Fonts.semiBold,
+                        color: Colors.textPrimary,
+                      }}
+                    >
+                      {selectedTx.note.trim()}
+                    </Text>
                   </Text>
                 ) : null}
               </View>
@@ -1012,7 +1101,13 @@ export default function MutasiScreen() {
                 }}
               >
                 <Pencil size={16} color={Colors.accent} />
-                <Text style={{ fontFamily: Fonts.bold, fontSize: 13, color: Colors.accent }}>
+                <Text
+                  style={{
+                    fontFamily: Fonts.bold,
+                    fontSize: 13,
+                    color: Colors.accent,
+                  }}
+                >
                   Edit Transaksi
                 </Text>
               </Pressable>
@@ -1080,6 +1175,16 @@ export default function MutasiScreen() {
 }
 
 const mutasiStyles = StyleSheet.create({
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.bgSurface,
+    borderWidth: 1,
+    borderColor: Colors.borderDefault,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   searchBtn: {
     width: 36,
     height: 36,

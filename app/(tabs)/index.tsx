@@ -473,7 +473,7 @@ export default function BerandaScreen() {
             >
               Riwayat Terakhir
             </Text>
-            <Pressable onPress={() => router.push("/(tabs)/mutasi")}>
+            <Pressable onPress={() => router.push("/mutasi")}>
               <Text
                 style={{
                   fontFamily: Fonts.semiBold,
@@ -504,7 +504,7 @@ export default function BerandaScreen() {
                 key={tx.id}
                 transaction={tx}
                 variant="beranda"
-                onPress={() => router.push("/(tabs)/mutasi")}
+                onPress={() => router.push("/mutasi")}
               />
             ))
           )}

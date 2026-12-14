@@ -8,7 +8,7 @@
     "icon": "./assets/zanfin-logo.png",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/zanfin-logo.png",
+      "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#0F172A"
     },
@@ -51,9 +51,9 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#0F172A",
-          "image": "./assets/zanfin-logo.png",
+          "image": "./assets/splash-icon.png",
           "resizeMode": "contain",
-          "imageWidth": 200
+          "imageWidth": 220
         }
       ],
       [

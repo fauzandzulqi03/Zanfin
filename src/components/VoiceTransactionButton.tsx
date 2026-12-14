@@ -251,7 +251,7 @@ export function VoiceTransactionButton() {
     const transactionId = savedResult.transactionId;
     clearCapsule();
     DeviceEventEmitter.emit("OPEN_EDIT_TRANSACTION", transactionId);
-    router.push({ pathname: "/(tabs)/mutasi", params: { editTransactionId: String(transactionId) } });
+    router.push({ pathname: "/mutasi", params: { editTransactionId: String(transactionId) } });
   }
 
   const status = recording && !transcript ? "Mendengarkan..." : message;

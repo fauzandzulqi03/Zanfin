@@ -1,5 +1,6 @@
 import { DeviceEventEmitter, EmitterSubscription } from "react-native";
 import { Transaction, TransactionType } from "../types/models";
+import { parseTransactionLocalDate } from "../utils/statistics";
 import { getDatabase } from "./client";
 import { notifyPocketsChanged } from "./pockets";
 
@@ -40,6 +41,24 @@ export async function getAllTransactions(): Promise<Transaction[]> {
   );
 }
 
+export async function getPureExpenseTransactionsSince(
+  startIso: string
+): Promise<Transaction[]> {
+  const db = await getDatabase();
+  return db.getAllAsync<Transaction>(
+    `${BASE_SELECT}
+     WHERE t.type = 'expense'
+       AND t.id NOT IN (
+         SELECT origin_transaction_id
+         FROM receivables
+         WHERE origin_transaction_id IS NOT NULL
+       )
+       AND datetime(t.transaction_date) >= datetime(?, '-1 day')
+     ORDER BY t.transaction_date ASC, t.id ASC`,
+    [startIso]
+  );
+}
+
 export async function getTransactionById(id: number): Promise<Transaction | null> {
   const db = await getDatabase();
   return db.getFirstAsync<Transaction>(`${BASE_SELECT} WHERE t.id = ?`, [id]);
@@ -51,22 +70,53 @@ export async function getMonthlyCashflow(): Promise<{
 }> {
   const db = await getDatabase();
   const now = new Date();
-  const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth();
+  const monthStartIso = new Date(
+    currentYear,
+    currentMonth,
+    1,
+    0,
+    0,
+    0,
+    0
+  ).toISOString();
+  const nextMonthStartIso = new Date(
+    currentYear,
+    currentMonth + 1,
+    1,
+    0,
+    0,
+    0,
+    0
+  ).toISOString();
 
-  const rows = await db.getAllAsync<{ type: string; total: number }>(
-    `SELECT type, SUM(amount) as total
+  const rows = await db.getAllAsync<{
+    type: string;
+    amount: number;
+    transaction_date: string;
+  }>(
+    `SELECT type, amount, transaction_date
      FROM transactions
-     WHERE substr(transaction_date, 1, 7) = ?
-       AND type IN ('income', 'expense')
-     GROUP BY type`,
-    [monthPrefix]
+     WHERE type IN ('income', 'expense')
+       AND datetime(transaction_date) >= datetime(?, '-1 day')
+       AND datetime(transaction_date) <= datetime(?, '+1 day')`,
+    [monthStartIso, nextMonthStartIso]
   );
 
   let income = 0;
   let expense = 0;
-  for (const r of rows) {
-    if (r.type === "income") income = r.total ?? 0;
-    if (r.type === "expense") expense = r.total ?? 0;
+  for (const row of rows) {
+    const localDate = parseTransactionLocalDate(row.transaction_date);
+    if (!localDate) continue;
+    if (
+      localDate.getFullYear() !== currentYear ||
+      localDate.getMonth() !== currentMonth
+    ) {
+      continue;
+    }
+    if (row.type === "income") income += row.amount ?? 0;
+    if (row.type === "expense") expense += row.amount ?? 0;
   }
   return { income, expense };
 }
